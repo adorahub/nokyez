@@ -90,8 +90,8 @@ export const defaults = {
     title,
     src: "/look-" + i + ".webp",
     alt: [
-      "White vest and black boxer briefs",
-      "Black bra and brief set",
+      "White vest with branded boxer waistband above denim shorts",
+      "Black bra and matching waistband styled with track pants",
       "Black tee and grey shorts",
       "Denim shorts and crew socks",
       "Red tee and white socks",
