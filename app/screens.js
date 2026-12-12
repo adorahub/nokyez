@@ -422,6 +422,47 @@ export function Admin({ products, settings, orders }) {
             required={!p.image}
             accept="image/jpeg,image/png,image/webp"
           />
+          <h3>Product details</h3>
+          <Field
+            title="Original price for discount (optional)"
+            name="original"
+            type="number"
+            min="1"
+            required={false}
+            value={p.original ?? ""}
+          />
+          <Field title="Materials" required={false} value={p.materials} />
+          <label>
+            Size guide and fit
+            <textarea name="fit" defaultValue={p.fit} />
+          </label>
+          <h3>Gallery</h3>
+          <p>
+            Optional. Empty slots use close-ups of the main photo. Keep all
+            uploads together under 4 MB on Vercel.
+          </p>
+          {[0, 1, 2].map((i) => (
+            <div key={i}>
+              {p.gallery?.[i] && (
+                <label>
+                  <img
+                    width="80"
+                    src={p.gallery[i]}
+                    alt="Current gallery view"
+                  />
+                  <input type="checkbox" name={"remove" + i} />
+                  Remove photo
+                </label>
+              )}
+              <Field
+                title={"Extra photo " + (i + 1)}
+                name={"angle" + i}
+                type="file"
+                required={false}
+                accept="image/jpeg,image/png,image/webp"
+              />
+            </div>
+          ))}
           <h3>Homepage banner</h3>
           <label>
             <input

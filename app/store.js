@@ -276,64 +276,6 @@ export default function Store({ children, products, settings }) {
     </Context.Provider>
   );
 }
-export function Buy({ p }) {
-  const { wish, toggle, change } = useContext(Context);
-  const [size, set] = useState(p.sizes[0]),
-    [n, qty] = useState(1);
-  return (
-    <div className="buy">
-      <div className="line">
-        <b>{p.color}</b>
-        <span>{p.stock ? p.stock + " in stock" : "Sold out"}</span>
-      </div>
-      <p>Size</p>
-      <div className="options">
-        {p.sizes.map((s) => (
-          <button key={s} aria-pressed={s === size} onClick={() => set(s)}>
-            {s}
-          </button>
-        ))}
-      </div>
-      <div className="line">
-        <span>Quantity</span>
-        <div className="options">
-          <button disabled={n <= 1} onClick={() => qty(n - 1)}>
-            −
-          </button>
-          {n}
-          <button
-            disabled={n >= Math.min(99, p.stock)}
-            onClick={() => qty(n + 1)}
-          >
-            +
-          </button>
-        </div>
-      </div>
-      <button
-        className="cta"
-        disabled={!p.stock}
-        onClick={() => change(p.id + "|" + size, n)}
-      >
-        Add to bag · {money(p.price * n)}
-      </button>
-      <button onClick={() => toggle(p.id)}>
-        {wish.includes(p.id) ? "♥ Remove from wishlist" : "♡ Add to wishlist"}
-      </button>
-      <details>
-        <summary>Product details</summary>
-        {p.description} · {p.category} · IN-{String(p.id).padStart(4, "0")}
-      </details>
-      <details>
-        <summary>Care instructions</summary>
-        {p.care}
-      </details>
-      <details>
-        <summary>Delivery</summary>Choose standard or express delivery at
-        checkout. Demo orders are not shipped.
-      </details>
-    </div>
-  );
-}
 export function Hero() {
   const [i, set] = useState(0);
   const { products: all } = useContext(Context);

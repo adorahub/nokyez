@@ -254,7 +254,25 @@ export async function POST(req) {
       const image = await upload(f.photo, old?.image);
       check(image, "Add a product photo.");
       const cover = await upload(f.cover, f.clear ? null : old?.cover);
+      const gallery = [];
+      for (let i = 0; i < 3; i++) {
+        gallery.push(
+          await upload(
+            f["angle" + i],
+            f["remove" + i] ? null : old?.gallery?.[i],
+          ),
+        );
+      }
+      const original = f.original ? number(f.original) : null;
+      check(
+        !original || original > number(f.price),
+        "Original price must exceed the selling price.",
+      );
       const data = JSON.stringify({
+        original,
+        gallery,
+        materials: f.materials?.trim() || "",
+        fit: f.fit?.trim() || "",
         name,
         slug,
         url: "/products/" + slug,

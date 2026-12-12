@@ -1,0 +1,378 @@
+.pdp {
+  width: min(93%, 1320px);
+  margin: 32px auto 90px;
+  font-size: 14px;
+  color: #101010;
+  overflow-wrap: anywhere;
+}
+.pdp button {
+  text-transform: none;
+}
+.pdp p {
+  max-width: none;
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 16px 0;
+  white-space: pre-line;
+}
+.pdp-top,
+.moreinfo {
+  display: grid;
+  grid-template-columns: 1.44fr 1fr;
+  gap: 4%;
+  align-items: start;
+}
+.gallery {
+  display: grid;
+  grid-template-columns: 17% 1fr;
+  gap: 3%;
+  align-items: start;
+}
+.pdp img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.previews {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+.previews button,
+.mainshot,
+.texture {
+  background: #f3f3f4;
+  overflow: hidden;
+  border-radius: 11px;
+  position: relative;
+}
+.previews button {
+  aspect-ratio: 0.82;
+}
+.previews button[aria-pressed="true"]:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid #111;
+  border-radius: inherit;
+}
+.mainshot {
+  height: clamp(630px, 55vw, 750px);
+  cursor: zoom-in;
+}
+.mainshot span,
+.previews button:last-child,
+.viewer button {
+  width: 43px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: white;
+  border: 1px solid #eee;
+}
+.mainshot span {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+}
+.previews button:last-child {
+  margin: 6px auto;
+}
+.decision {
+  padding-top: 12px;
+}
+.tag {
+  display: inline-block;
+  background: #f1f1f3;
+  font-size: 12px;
+  padding: 6px 11px;
+  border-radius: 6px;
+}
+.pdp h1 {
+  font:
+    700 clamp(32px, 3.4vw, 48px)/1.07 Arial,
+    sans-serif;
+  letter-spacing: -0.045em;
+  margin: 18px 0;
+}
+.rating,
+.cost,
+.sizes,
+.actions,
+.actions button,
+.sizing,
+.sections {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.rating {
+  font-size: 13px;
+  color: #555;
+}
+.rating span {
+  color: #111;
+  font-size: 21px;
+  letter-spacing: 3px;
+}
+.cost {
+  margin-top: 19px;
+  flex-wrap: wrap;
+}
+.cost strong {
+  font-size: 29px;
+  letter-spacing: -1px;
+}
+.cost del {
+  color: #777;
+}
+.cost .tag,
+.sizes [aria-pressed="true"],
+.actions button:first-child {
+  color: white;
+  background: #080808;
+}
+.variant {
+  border-top: 1px solid #ddd;
+  margin: 20px 0;
+  padding-top: 20px;
+}
+.swatch {
+  display: block;
+  width: 31px;
+  height: 31px;
+  border: 1px solid #ddd;
+  border-radius: 50%;
+  outline: 1.5px solid #111;
+  outline-offset: 3px;
+  margin: 17px 4px 25px;
+}
+.sizing {
+  gap: 6px;
+  text-decoration: underline;
+  font-size: 13px;
+}
+.sizing svg {
+  width: 16px;
+}
+.sizes {
+  margin: 15px 0;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.sizes button,
+.stock div,
+.actions button {
+  border: 1px solid #ddd;
+  border-radius: 9px;
+}
+.sizes button {
+  min-width: 52px;
+  padding: 12px;
+}
+.stock {
+  margin: 18px 0;
+  color: #555;
+  font-size: 13px;
+}
+.stock button {
+  width: 36px;
+  height: 33px;
+  font-size: 17px;
+}
+.actions button {
+  height: 58px;
+  width: 60px;
+  justify-content: center;
+  font-size: 17px;
+  font-weight: 600;
+}
+.actions button:first-child {
+  flex: 1;
+  border-color: #080808;
+}
+.perks {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 28px;
+}
+.perks span {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 7px;
+  font-size: 11px;
+}
+.perks svg {
+  grid-row: span 2;
+}
+.moreinfo {
+  margin: 65px auto 42px;
+  grid-template-columns: 1fr 1fr;
+}
+.sections {
+  justify-content: space-between;
+  border-bottom: 1px solid #ddd;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.sections button {
+  font-size: 13px;
+  padding: 12px 0;
+  border-bottom: 2px solid transparent;
+}
+.sections [aria-pressed="true"] {
+  border-color: black;
+  font-weight: bold;
+}
+.texture {
+  height: clamp(240px, 25vw, 340px);
+}
+.pdp h2 {
+  font:
+    700 23px Arial,
+    sans-serif;
+  letter-spacing: -0.04em;
+  margin: 20px 0;
+}
+.suggestions {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+.suggestions > div {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #eee;
+}
+.suggestions img {
+  aspect-ratio: 1;
+  height: auto;
+}
+.suggestions b {
+  display: block;
+  padding: 14px 39px 14px 12px;
+  line-height: 1.5;
+}
+.suggestions button {
+  position: absolute;
+  right: 9px;
+  bottom: 16px;
+}
+.viewer,
+.guide {
+  margin: auto;
+  height: fit-content;
+  border-radius: 14px;
+  max-height: 92dvh;
+}
+.guide {
+  padding: 30px;
+}
+.viewer {
+  width: min(94vw, 90dvh);
+  padding: 0;
+  overflow: hidden;
+}
+.viewer > div {
+  aspect-ratio: 1;
+  overflow: hidden;
+}
+.viewer button {
+  position: absolute;
+  top: 46%;
+  left: 12px;
+  font-size: 26px;
+}
+.viewer .close,
+.viewer button:last-child {
+  left: auto;
+  right: 12px;
+}
+.viewer .close {
+  top: 12px;
+}
+@media (max-width: 1150px) {
+  .pdp-top {
+    grid-template-columns: 1.25fr 1fr;
+    gap: 3%;
+  }
+  .mainshot {
+    height: 610px;
+  }
+  .perks svg {
+    width: 16px;
+  }
+}
+@media (max-width: 900px) {
+  .pdp-top,
+  .moreinfo {
+    grid-template-columns: 100%;
+    gap: 24px;
+  }
+  .pdp {
+    max-width: 670px;
+    margin-top: 14px;
+  }
+  .gallery {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 10px;
+  }
+  .mainshot {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+  }
+  .previews {
+    display: flex;
+    width: 100%;
+    margin: 0;
+    align-items: center;
+    gap: 2%;
+  }
+  .previews button:not(:last-child) {
+    width: 19%;
+    aspect-ratio: 1;
+  }
+  .previews button:last-child {
+    transform: rotate(-90deg);
+  }
+  .suggestions {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .pdp h2 {
+    font-size: 20px;
+  }
+  .moreinfo {
+    margin: 28px auto;
+  }
+  .sections button {
+    font-size: 12px;
+  }
+  .perks span {
+    font-size: 10px;
+    gap: 2px;
+  }
+}
+body:has(.pdp) .bar {
+  background: #f6f6f7;
+  color: #101010;
+}
+.texture img {
+  object-position: center 20%;
+}
+@media (min-width: 901px) and (max-width: 1150px) {
+  .pdp-top {
+    grid-template-columns: 1.42fr 1fr;
+    gap: 3.6%;
+  }
+  .mainshot {
+    height: 660px;
+  }
+}

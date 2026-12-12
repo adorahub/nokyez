@@ -1,9 +1,9 @@
-import Link from "next/link";
-import Image from "next/image";
+import "./detail.css";
+
 import { notFound } from "next/navigation";
 import { catalog } from "../../db";
 import { base, meta } from "../../seo";
-import { Buy } from "../../store";
+import Detail from "./detail";
 async function lookup(params) {
   const { slug } = await params;
   return catalog().products.find((p) => p.slug === slug) || notFound();
@@ -24,32 +24,14 @@ export default async function Product({ params }) {
     brand: { "@type": "Brand", name: "INNERNOKYES" },
   };
   return (
-    <main className="product">
+    <main className="pdp">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(data).replace(/</g, "\\u003c"),
         }}
       />
-      <Image
-        src={p.image}
-        alt={p.name}
-        width={p.width}
-        height={p.height}
-        unoptimized
-      />
-      <div>
-        <Link href="/search">← Shop all</Link>
-        <h1>{p.name}</h1>
-        <p>{p.description}</p>
-        <p>
-          {new Intl.NumberFormat("en-NG", {
-            style: "currency",
-            currency: "NGN",
-          }).format(p.price)}
-        </p>
-        <Buy key={p.id} p={p} />
-      </div>
+      <Detail key={p.id} p={p} />
     </main>
   );
 }
