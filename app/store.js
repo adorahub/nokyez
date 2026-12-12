@@ -224,10 +224,13 @@ export default function Store({ children }) {
                   <p>Preview only. Checkout is unavailable.</p>
                 </>
               ) : (
-                "Your bag is empty."
+                <div className="empty-bag">
+                  <Image src="/empty-bag.jpg" width={240} height={240} alt="" unoptimized />
+                  <p role="status">Your bag is empty</p>
+                </div>
               )}
               <button className="cta" onClick={() => shop()}>
-                Continue shopping
+                Continue Shopping
               </button>
             </>
           )}

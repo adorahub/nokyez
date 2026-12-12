@@ -521,3 +521,17 @@ footer .logo img {
     gap: 10px;
   }
 }
+
+.empty-bag {
+  text-align: center;
+  margin: clamp(8px, 6vh, 64px) auto 24px;
+}
+.empty-bag img {
+  width: min(240px, 34vh, 100%);
+  height: auto;
+  margin: auto;
+}
+.empty-bag p {
+  margin: 12px auto;
+  font-size: 19px;
+}
