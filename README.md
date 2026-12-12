@@ -22,3 +22,9 @@ Set SITE_URL to your HTTPS origin before npm run build, then run npm start with 
 SQLite stores accounts, sessions, orders, catalog and uploaded images in .data/store.sqlite. For deployment set STORE_DIR to a private persistent directory outside public and back it up. Never commit this directory. app/catalog.js seeds a new database once. Removed images may remain stored and accessible by URL. Use only public product images. Standard ephemeral serverless hosting needs external database and media storage first.
 
 Before taking real orders, integrate verified payments, email verification and recovery, abuse controls, and a privacy and data retention process. This is a demo.
+
+## Payment preview
+
+Checkout runs through delivery, billing, payment selection and review. Card, bank transfer and USSD screens use sample data. The confirmation dialog can simulate a decline, pending response or success. Only success submits a demo order. Retrying the same request uses the same attempt ID. The receipt can be printed or saved as a PDF from the browser.
+
+For live integration, replace the simulation in app/checkout.js and the demo order action in app/api/shop/route.js. Use provider-hosted payment fields, calculate totals on the server, and verify payment status, amount, currency and order reference with the provider before recording a paid order. Keep the demo endpoint disabled for live checkout. Never treat a browser success screen as proof of payment.

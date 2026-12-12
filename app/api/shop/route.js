@@ -133,6 +133,12 @@ export async function POST(req) {
     }
     const { products, settings } = catalog();
     if (action === "order") {
+      check(/^[a-f0-9-]{36}$/.test(f.attempt));
+      const request = hash(f.attempt);
+      const previous = d
+        .prepare("SELECT orderId FROM payments WHERE request=?")
+        .get(request);
+      if (previous) return ok({ id: previous.orderId });
       const bag = JSON.parse(f.bag);
       check(Object.keys(bag).length > 0);
       const remaining = new Map();
@@ -166,7 +172,7 @@ export async function POST(req) {
       check(
         validEmail(address.email) &&
           ["standard", "express"].includes(address.delivery) &&
-          ["Card", "Bank transfer"].includes(address.payment),
+          ["Card", "Bank transfer", "USSD"].includes(address.payment),
       );
       const fee = settings[address.delivery];
       const total = lines.reduce((sum, l) => sum + l.price * l.n, fee);
@@ -195,6 +201,7 @@ export async function POST(req) {
         const id = d
           .prepare("INSERT INTO orders(email,data) VALUES(?,?)")
           .run(email || null, JSON.stringify(order)).lastInsertRowid;
+        d.prepare("INSERT INTO payments VALUES(?,?)").run(request, id);
         d.exec("COMMIT");
         return ok({ id });
       } catch (e) {
