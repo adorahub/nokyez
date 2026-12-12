@@ -1,5 +1,6 @@
 import { catalog } from "./db";
-import { Hero, Catalog } from "./store";
+import Hero from "./runway";
+import { Catalog } from "./store";
 import { base, meta } from "./seo";
 export const metadata = meta(
   "INNERNOKYES | Underwear & Socks in Nigeria",

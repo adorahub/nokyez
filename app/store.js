@@ -69,21 +69,26 @@ export default function Store({ children, products, settings }) {
     if (path !== "/") router.push("/#catalog");
     else document.getElementById("catalog").scrollIntoView();
   }
-  function change(key, delta) {
-    const [id] = key.split("|");
-    const used = lines
-      .filter((l) => String(l.p.id) === id)
-      .reduce((s, l) => s + l.n, 0);
-    if (
-      delta > 0 &&
-      (used + delta > products.find((p) => String(p.id) === id).stock ||
-        (bag[key] || 0) + delta > 99)
-    ) {
-      alert("Quantity exceeds available stock or the 99 item limit.");
-      return;
+  function change(keys, delta) {
+    const next = { ...bag };
+    for (const key of Array.isArray(keys) ? keys : [keys]) {
+      const [id] = key.split("|");
+      const used = Object.entries(next).reduce(
+        (sum, [k, v]) => sum + (k.split("|")[0] === id ? v : 0),
+        0,
+      );
+      const quantity = (next[key] || 0) + delta;
+      if (
+        delta > 0 &&
+        (used + delta > products.find((p) => String(p.id) === id).stock ||
+          quantity > 99)
+      ) {
+        alert("Quantity exceeds available stock or the 99 item limit.");
+        return;
+      }
+      if (quantity > 0) next[key] = quantity;
+      else delete next[key];
     }
-    const next = { ...bag, [key]: (bag[key] || 0) + delta };
-    if (!next[key]) delete next[key];
     setBag(next);
     try {
       localStorage.innerBag2 = JSON.stringify(next);
@@ -110,6 +115,7 @@ export default function Store({ children, products, settings }) {
       value={{
         products,
         settings,
+        panel,
         bag,
         lines,
         subtotal,
@@ -274,45 +280,6 @@ export default function Store({ children, products, settings }) {
         </article>
       </dialog>
     </Context.Provider>
-  );
-}
-export function Hero() {
-  const [i, set] = useState(0);
-  const { products: all } = useContext(Context);
-  const featured = all
-    .filter((p) => p.featured)
-    .sort((a, b) => a.position - b.position);
-  const products = featured;
-  const p = products[i] || products[0];
-  if (!p) return null;
-  return (
-    <section className="feature">
-      <div className="intro">
-        <small>
-          INNERNOKYES　 /　 0{i + 1} OF {products.length}
-        </small>
-        <h1>{p.banner}</h1>
-        <p>{p.description}</p>
-        <Link className="cta" href={p.url}>
-          View product　↗
-        </Link>
-        <div className="steps">
-          {products.map((item, j) => (
-            <button
-              key={j}
-              aria-label={item.name}
-              aria-pressed={i === j}
-              onClick={() => set(j)}
-            >
-              0{j + 1}
-            </button>
-          ))}
-        </div>
-      </div>
-      <Link href={p.url}>
-        <Photo p={{ ...p, image: p.cover || p.image }} />
-      </Link>
-    </section>
   );
 }
 export function Catalog() {
