@@ -9,6 +9,11 @@ export async function GET() {
         { database: d.pg ? "postgresql" : "sqlite", ready: true },
         { headers: { "Cache-Control": "no-store" } },
       );
-  } catch {}
+  } catch (error) {
+    return Response.json(
+      { ready: false, reason: error.reason || "QUERY" },
+      { status: 503 },
+    );
+  }
   return Response.json({ ready: false }, { status: 503 });
 }

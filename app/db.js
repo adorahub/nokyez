@@ -46,36 +46,37 @@ function adapter(client, pg) {
     },
   };
 }
+const starterSettings = {
+  announcement: "COMFORT FOR EVERY BODY.",
+  standard: 0,
+  express: 3500,
+  story:
+    "Our first collection pairs black underwear with crisp white bands. The same monogram runs down our white crew socks.",
+  headline: "What you wear first should feel like a second skin.",
+};
+const starterItems = products.map((p) => ({
+  ...p,
+  price: [15000, 32000, 8500][p.id],
+  stock: 30,
+  color: p.id === 2 ? "White" : "Black",
+  sizes: p.id === 2 ? ["One size"] : ["S", "M", "L", "XL", "XXL"],
+  care: "Follow the care instructions on the garment label.",
+  banner: ["Boxer briefs", "The matching set", "Crew socks"][p.id],
+  featured: true,
+  position: p.id,
+}));
 async function seed(d) {
   if (await d.prepare("SELECT id FROM @config").get()) return;
-  await d.prepare("INSERT INTO @config VALUES(1,?)").run(
-    JSON.stringify({
-      announcement: "COMFORT FOR EVERY BODY.",
-      standard: 0,
-      express: 3500,
-      story:
-        "Our first collection pairs black underwear with crisp white bands. The same monogram runs down our white crew socks.",
-      headline: "What you wear first should feel like a second skin.",
-    }),
-  );
-  for (const p of products)
-    await d.prepare("INSERT INTO @items VALUES(?,?)").run(
-      p.id,
-      JSON.stringify({
-        ...p,
-        price: [15000, 32000, 8500][p.id],
-        stock: 30,
-        color: p.id === 2 ? "White" : "Black",
-        sizes: p.id === 2 ? ["One size"] : ["S", "M", "L", "XL", "XXL"],
-        care: "Follow the care instructions on the garment label.",
-        banner: ["Boxer briefs", "The matching set", "Crew socks"][p.id],
-        featured: true,
-        position: p.id,
-      }),
-    );
+  await d
+    .prepare("INSERT INTO @config VALUES(1,?)")
+    .run(JSON.stringify(starterSettings));
+  for (const p of starterItems)
+    await d
+      .prepare("INSERT INTO @items VALUES(?,?)")
+      .run(p.id, JSON.stringify(p));
 }
 async function connect() {
-  const url = process.env.DATABASE_URL?.trim();
+  const url = process.env.DATABASE_URL?.trim().replace(/^["']|["']$/g, "");
   if (!url) {
     const dir =
       process.env.VERCEL === "1"
@@ -88,6 +89,8 @@ async function connect() {
     await local.transaction(seed);
     return local;
   }
+  if (/\[YOUR[^\]]*PASSWORD\]|\[PROJECT-REF\]/i.test(url))
+    throw Object.assign(Error(), { code: "PLACEHOLDER" });
   const target = new URL(url);
   if (!["postgres:", "postgresql:"].includes(target.protocol))
     throw Error("Invalid DATABASE_URL protocol");
@@ -134,15 +137,28 @@ async function connect() {
 export function db() {
   return (globalThis.innerStoreConnection ??= connect().catch((error) => {
     globalThis.innerStoreConnection = undefined;
-    console.error(
-      "Store database unavailable",
-      String(error.code || "CONFIG").slice(0, 24),
-    );
-    throw Error("Store database unavailable");
+    const code = String(error.code || "CONFIG");
+    const reason = /tenant or user not found/i.test(error.message)
+      ? "POOLER_USER"
+      : /password authentication failed/i.test(error.message)
+        ? "PASSWORD"
+        : /^[A-Z0-9_]{2,55}$/.test(code)
+          ? code
+          : "UNKNOWN";
+    console.error("Database unavailable", reason);
+    throw Object.assign(Error("Store database unavailable"), { reason });
   }));
 }
 export const catalog = cache(async function catalog() {
-  const d = await db();
+  const d = await db().catch(() => null);
+  if (!d)
+    return {
+      products: starterItems.map((p) => ({ ...p, stock: 0 })),
+      settings: {
+        ...starterSettings,
+        announcement: "Preview only · Checkout temporarily unavailable",
+      },
+    };
   const [rows, config] = await Promise.all([
     d.prepare("SELECT * FROM @items ORDER BY id").all(),
     d.prepare("SELECT data FROM @config WHERE id=1").get(),
@@ -158,9 +174,9 @@ export async function session() {
     raw.startsWith("a.") ? raw + ":" + process.env.ADMIN_PASSWORD : raw,
   );
   if (!raw) return { token };
-  const row = await (
-    await db()
-  )
+  const d = await db().catch(() => null);
+  if (!d) return { token };
+  const row = await d
     .prepare("SELECT email FROM @sessions WHERE token=? AND expires>?")
     .get(token, Date.now());
   return { token, email: row?.email };
