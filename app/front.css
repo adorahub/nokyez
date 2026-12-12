@@ -29,30 +29,6 @@
 .campaign img {
   transform-origin: 50% 85%;
 }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .figure:hover img,
-  .campaign:hover img {
-    animation: sway 0.95s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
-  }
-}
-@keyframes sway {
-  0%,
-  100% {
-    transform: none;
-  }
-  22% {
-    transform: translateX(-2%) rotate(-2.7deg) scale(1.025);
-  }
-  45% {
-    transform: translateX(1.8%) rotate(2.1deg) scale(1.02);
-  }
-  66% {
-    transform: rotate(-1.3deg);
-  }
-  84% {
-    transform: rotate(0.6deg);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .tape > div {
     animation: none;
