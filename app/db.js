@@ -5,6 +5,8 @@ import { cookies } from "next/headers";
 import { createHash } from "node:crypto";
 export const hash = (s) => createHash("sha256").update(s).digest("hex");
 import postgres from "postgres";
+import { rootCertificates } from "node:tls";
+import supabaseCA from "./supabase-ca";
 import { cache } from "react";
 const schema = ` CREATE TABLE IF NOT EXISTS @items(id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT);
  CREATE TABLE IF NOT EXISTS @config(id INTEGER PRIMARY KEY,data TEXT);
@@ -98,7 +100,13 @@ async function connect() {
     prepare: false,
     ssl: ["localhost", "127.0.0.1"].includes(target.hostname)
       ? false
-      : { rejectUnauthorized: true },
+      : {
+          rejectUnauthorized: true,
+          servername: target.hostname,
+          ...(/\.supabase\.(com|co)$/.test(target.hostname)
+            ? { ca: [...rootCertificates, supabaseCA] }
+            : {}),
+        },
     max: 2,
     connect_timeout: 8,
     idle_timeout: 15,
