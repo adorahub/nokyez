@@ -7,7 +7,7 @@ export const hash = (s) => createHash("sha256").update(s).digest("hex");
 let connection;
 export function db() {
   if (connection) return connection;
-  const dir = process.env.STORE_DIR || ".data";
+  const dir = process.env.VERCEL === "1" ? "/tmp/innernokyes-demo" : (process.env.STORE_DIR || ".data");
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const d = new DatabaseSync(dir + "/store.sqlite");
   d.exec(`PRAGMA busy_timeout=5000;
