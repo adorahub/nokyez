@@ -1,7 +1,7 @@
 "use client";
 import { useContext, useRef, useState } from "react";
 import Link from "next/link";
-import { Context, money } from "../../store";
+import { Context, money, QuickAdd } from "../../store";
 
 const icons = {
   heart: "M12 21L3 12C-3 3 8 0 12 7C16 0 27 3 21 12Z",
@@ -284,6 +284,7 @@ export default function Detail({ p }) {
                   </b>
                 </Link>
                 <Heart item={x} />
+                <QuickAdd p={x} />
               </div>
             ))}
           </div>
