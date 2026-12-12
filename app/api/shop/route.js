@@ -1,3 +1,4 @@
+import { defaults, blocks } from "../../home-config";
 import { db, catalog, session, hash } from "../../db";
 import { cookies } from "next/headers";
 import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
@@ -209,13 +210,94 @@ export async function POST(req) {
         throw e;
       }
     }
+    if (action === "newsletter") {
+      const address = str(f.email, 254).toLowerCase();
+      check(validEmail(address) && f.consent === "on");
+      d.exec(
+        "CREATE TABLE IF NOT EXISTS newsletter(email TEXT PRIMARY KEY, joined INTEGER)",
+      );
+      d.prepare("INSERT OR IGNORE INTO newsletter VALUES(?,?)").run(
+        address,
+        Date.now(),
+      );
+      return ok();
+    }
     if (email !== "admin")
       return Response.json(
         { error: "Administrator access required." },
         { status: 403 },
       );
+    if (action === "homepage-image") {
+      const src = await upload(f.photo);
+      check(src);
+      return ok({ src });
+    }
+    if (action === "homepage") {
+      const input = JSON.parse(str(f.home, 80000));
+      function clean(value, template) {
+        if (Array.isArray(template)) {
+          check(Array.isArray(value) && value.length <= 40);
+          return value.map((row) => clean(row, template[0]));
+        }
+        if (typeof template === "object")
+          return Object.fromEntries(
+            Object.entries(template).map(([key, def]) => [
+              key,
+              clean(value[key], def),
+            ]),
+          );
+        check(typeof value === typeof template);
+        if (typeof value === "string") check(value.length <= 500);
+        return value;
+      }
+      const h = clean(input, defaults);
+      check(
+        h.sections.length === blocks.length &&
+          blocks.every((k) => h.sections.some((s) => s.name === k)),
+      );
+      check(
+        h.speed >= 10 &&
+          h.speed <= 200 &&
+          h.fontSize >= 24 &&
+          h.fontSize <= 100 &&
+          h.interval >= 1500 &&
+          h.interval <= 30000,
+        "Check the speed, size and interval ranges.",
+      );
+      check(
+        h.ticker.trim() && h.heading.trim() && h.brand.trim(),
+        "Enter headline, brand and moving text.",
+      );
+      check(
+        /^\/(?!\/)[a-z0-9_/?#=&.-]*$/i.test(h.destination),
+        "Use a store path starting with /.",
+      );
+      for (const url of [h.socialInstagram, h.socialX])
+        check(
+          !url || new URL(url).protocol === "https:",
+          "Enter a full HTTPS link.",
+        );
+      for (const path of [h.logo, h.campaign, ...h.models.map((m) => m.src)])
+        check(
+          /^\/(?:innernokyes\.webp|campaign\.webp|look-[0-5]\.webp|media\/[a-f0-9]{64})$/.test(
+            path,
+          ),
+        );
+      for (const c of [h.sky, h.floor, h.background])
+        check(/^#[a-f0-9]{6}$/i.test(c));
+      for (const pair of [...h.models, ...h.pairs])
+        check(
+          pair.product !== pair.extra,
+          "Choose different products for each pair.",
+        );
+      d.prepare("UPDATE config SET data=json_set(data,'$.home',json(?))").run(
+        JSON.stringify(h),
+      );
+      return ok();
+    }
     if (action === "settings") {
       const data = {
+        ...settings,
         announcement: str(f.announcement, 60),
         headline: str(f.headline),
         story: str(f.story, 2000),

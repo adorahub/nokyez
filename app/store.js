@@ -1,5 +1,7 @@
 "use client";
 import { createContext, useContext, useState, useEffect, useRef } from "react";
+import { Bottom } from "./front";
+import { home } from "./home-config";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
@@ -29,6 +31,7 @@ export function Cards({ items }) {
   ));
 }
 export default function Store({ children, products, settings }) {
+  const h = home(settings);
   const [raw, setBag] = useState({});
   const [wish, setWish] = useState([]);
   const [category, setCategory] = useState("");
@@ -66,8 +69,12 @@ export default function Store({ children, products, settings }) {
   function shop(group = "") {
     close();
     setCategory(group);
-    if (path !== "/") router.push("/#catalog");
-    else document.getElementById("catalog").scrollIntoView();
+    if (!h.sections.find((s) => s.name === "Product rows").show)
+      router.push("/search");
+    else if (path !== "/") router.push("/#catalog");
+    else if (document.getElementById("catalog"))
+      document.getElementById("catalog").scrollIntoView();
+    else router.push("/search");
   }
   function change(keys, delta) {
     const next = { ...bag };
@@ -107,7 +114,7 @@ export default function Store({ children, products, settings }) {
   const count = Object.values(bag).reduce((a, b) => a + b, 0);
   const links = groups.map((g) => (
     <button key={g} onClick={() => shop(g)}>
-      {g || "Shop all"}
+      {h[g.toLowerCase()] || h.shopAll}
     </button>
   ));
   return (
@@ -130,9 +137,9 @@ export default function Store({ children, products, settings }) {
       }}
     >
       <div className="bar">
-        <span>₦ NGN</span>
+        <span>{h.currency}</span>
         <small>{settings.announcement}</small>
-        <span>🇳🇬　English</span>
+        <span>{h.locale}</span>
       </div>
       <header>
         <button
@@ -144,17 +151,17 @@ export default function Store({ children, products, settings }) {
         </button>
         <Link href="/" className="logo">
           <Image
-            src="/innernokyes.webp"
-            alt="INNERNOKYES"
+            src={h.logo}
+            alt={h.brand}
             width={1280}
             height={427}
             unoptimized
           />
         </Link>
         <nav>
-          <button onClick={() => shop()}>Shop</button>
+          <button onClick={() => shop()}>{h.shop}</button>
           {links.slice(0, 3)}
-          <button onClick={() => open("Shop")}>☰　All</button>
+          <button onClick={() => open("Shop")}>☰　{h.all}</button>
         </nav>
         <button
           className="search"
@@ -165,7 +172,7 @@ export default function Store({ children, products, settings }) {
             <circle cx="10" cy="10" r="7" />
             <path d="M15 15l6 6" />
           </svg>
-          <small>Search products here</small>
+          <small>{h.search}</small>
         </button>
         <button onClick={() => open("Wishlist")} aria-label="Wishlist">
           <svg>
@@ -186,21 +193,7 @@ export default function Store({ children, products, settings }) {
         </Link>
       </header>
       {children}
-      <footer>
-        <Link className="logo" href="/">
-          <Image
-            src="/innernokyes.webp"
-            alt="INNERNOKYES"
-            width={1280}
-            height={427}
-            unoptimized
-          />
-        </Link>
-        <Link href="/#story">Our story</Link>
-        <button onClick={() => open("Wishlist")}>Wishlist</button>
-        <button onClick={() => open("Shopping bag")}>Shopping bag</button>
-        <small>© 2026 INNERNOKYES</small>
-      </footer>
+      <Bottom h={h} open={open} />
       <dialog
         ref={dialog}
         aria-label={panel}
@@ -280,21 +273,5 @@ export default function Store({ children, products, settings }) {
         </article>
       </dialog>
     </Context.Provider>
-  );
-}
-export function Catalog() {
-  const { products, shop, category } = useContext(Context);
-  return (
-    <section id="catalog">
-      <div className="line">
-        <h2>{category || "The collection"}</h2>
-        <Link href="/search">View all ↗</Link>
-      </div>
-      <div id="grid">
-        <Cards
-          items={products.filter((p) => !category || p.category === category)}
-        />
-      </div>
-    </section>
   );
 }

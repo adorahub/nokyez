@@ -17,8 +17,8 @@ body:has(.runway) .bar {
   touch-action: pan-y;
   user-select: none;
   background:
-    radial-gradient(ellipse 88% 55% at 50% 92%, #aeb4b8, transparent 88%),
-    linear-gradient(#262e3c, #697583 70%, #525c68);
+    radial-gradient(ellipse 88% 55% at 50% 92%, var(--floor), transparent 88%),
+    linear-gradient(var(--sky), #697583 70%, #525c68);
   color: white;
   container-type: size;
 }

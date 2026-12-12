@@ -4,41 +4,33 @@ import Link from "next/link";
 import { Context, money } from "./store";
 import "./runway.css";
 
-const models = [
-  [0, 0, "Core essentials", "White vest and black boxer briefs"],
-  [1, 1, "The matching set", "Black bra and brief set"],
-  [2, 2, "Off duty", "Black tee, grey shorts and white socks"],
-  [3, 2, "Denim days", "White tee, denim shorts and crew socks"],
-  [4, 2, "Track club", "Red tee, black shorts and crew socks"],
-  [5, 2, "After hours", "Varsity jacket and white crew socks"],
-];
+import { home } from "./home-config";
 const pad = (n) => String(n).padStart(2, "0");
 export default function Hero() {
-  const { products, change, panel } = useContext(Context);
+  const { products, change, panel, settings } = useContext(Context);
+  const h = home(settings);
+  const [hover, hovering] = useState(false);
   const featured = products
     .filter((p) => p.featured)
     .sort((a, b) => a.position - b.position);
-  const looks = featured.flatMap((p) => {
-    const matches = models.filter((m) => m[1] === p.id);
-    if (p.cover || !matches.length || p.image.startsWith("/media/"))
-      return [
-        {
-          src: p.cover || p.image,
-          title: p.banner,
-          alt: p.name,
-          items: [p],
-          flat: true,
-        },
-      ];
-    const socks = featured.find((x) => x.id === 2);
-    return matches.map(([id, , title, alt]) => ({
-      src: "/look-" + id + ".webp",
-      title: id <= 2 ? p.banner : title,
-      alt,
-      items: socks && p !== socks ? [p, socks] : [p],
-      focus: p.id === 2 ? "feet" : "body",
-    }));
-  });
+  const looks = h.models
+    .filter((m) => m.visible)
+    .flatMap((m) => {
+      const p = featured.find((x) => x.id === m.product);
+      if (!p || p.cover) return [];
+      const extra = products.find((x) => x.id === m.extra);
+      return [{ ...m, items: extra ? [p, extra] : [p] }];
+    });
+  for (const p of featured) {
+    if (p.cover || (!h.models.some((m) => m.product === p.id) && p.id > 2))
+      looks.splice(Math.min(p.position, looks.length), 0, {
+        src: p.cover || p.image,
+        title: p.banner,
+        alt: p.name,
+        items: [p],
+        flat: true,
+      });
+  }
   const count = looks.length;
   const [pos, set] = useState(0),
     [paused, pause] = useState(false),
@@ -58,12 +50,12 @@ export default function Hero() {
     return () => q.removeEventListener("change", update);
   }, []);
   useEffect(() => {
-    if (paused || mode || panel || count < 2) return;
+    if (hover || paused || mode || panel || count < 2) return;
     const timer = setInterval(() => {
       if (!document.hidden) set((i) => (i + 1) % count);
-    }, 3200);
+    }, h.interval);
     return () => clearInterval(timer);
-  }, [paused, mode, panel, count]);
+  }, [hover, paused, mode, panel, count, h.interval]);
   if (!look) return null;
   function move(delta) {
     view("");
@@ -82,6 +74,7 @@ export default function Hero() {
     >
       <div
         className={"stage " + mode}
+        style={{ "--sky": h.sky, "--floor": h.floor }}
         tabIndex={0}
         onKeyDown={(e) => {
           if (e.key === "ArrowRight") move(1);
@@ -114,11 +107,11 @@ export default function Hero() {
       >
         <div className="stage-title">
           {mode ? (
-            <button onClick={() => view("")}>← All looks</button>
+            <button onClick={() => view("")}>← {h.allLooks}</button>
           ) : (
             <>
-              <h1>TRY THE LOOK</h1>
-              <span>INNERNOKYES　 /　 COLLECTION 01</span>
+              <h1>{h.heading}</h1>
+              <span>{h.edition}</span>
             </>
           )}
         </div>
@@ -129,6 +122,10 @@ export default function Hero() {
           return (
             <button
               className={"figure " + (l.flat ? "flat" : "")}
+              onPointerEnter={(e) => {
+                if (e.pointerType === "mouse") hovering(true);
+              }}
+              onPointerLeave={() => hovering(false)}
               data-slot={Math.abs(d) > 2 ? "back" : d}
               key={l.src + i}
               disabled={Math.abs(d) > 2 || (!!mode && d !== 0)}
@@ -151,14 +148,14 @@ export default function Hero() {
             {pad(current + 1)} <em>/ {pad(count)}</em>
           </span>
           <button className="inspect" onClick={() => focus(mode ? "" : "full")}>
-            {mode ? "All looks" : "View look"}　{mode ? "−" : "＋"}
+            {mode ? h.allLooks : h.viewLook}　{mode ? "−" : "＋"}
           </button>
           {mode && !look.flat && (
             <button
               className="inspect"
               onClick={() => focus(mode === "full" ? look.focus : "full")}
             >
-              {mode === "full" ? "Zoom in" : "Zoom out"}
+              {mode === "full" ? h.zoomIn : h.zoomOut}
             </button>
           )}
           {count > 1 && (
@@ -188,7 +185,7 @@ export default function Hero() {
         onPointerDown={() => pause(true)}
       >
         <div className="line">
-          <h2>Shop the look</h2>
+          <h2>{h.panelTitle}</h2>
           <span>{pad(look.items.length)}</span>
         </div>
         <div key={current} className="lookitems">
@@ -227,7 +224,7 @@ export default function Hero() {
         </div>
         <div className="lookfoot">
           <div className="line">
-            Look total{" "}
+            {h.totalLabel}{" "}
             <b>{money(look.items.reduce((s, p) => s + p.price, 0))}</b>
           </div>
           <button
@@ -240,9 +237,9 @@ export default function Hero() {
               )
             }
           >
-            Add look to bag　↗
+            {h.addLook}　↗
           </button>
-          <Link href="/search">Shop all essentials →</Link>
+          <Link href="/search">{h.shopAll} →</Link>
         </div>
       </aside>
     </section>

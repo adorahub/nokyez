@@ -32,3 +32,9 @@ For live integration, replace the simulation in app/checkout.js and the demo ord
 ## Vercel demo
 
 Vercel runs use /tmp/innernokyes-demo for temporary SQLite storage. Do not enter customer data. Each instance may have a different copy, and restarts can erase uploads, accounts, sessions, catalog changes and orders. Use a shared hosted database and durable media storage before launch.
+
+## Homepage editor
+
+In /admin open Homepage editor. Reorder and hide sections, change the moving headline and speed, upload a logo or campaign image, and manage model photos, product selections, pairs, footer links and benefits. Upload one file at a time under 4 MB and click Save homepage. Use transparent PNG or WebP cutouts for the carousel. Associate each model with a featured product. A custom banner cover on a product takes priority over its models. Removing a slide does not delete the original image file.
+
+The Products tab controls individual catalog images, sizes and pricing. Homepage & fees controls the announcement, brand story and shipping charges. The two-item pairs use the current product prices. The newsletter form records demo signups locally and sends no email. On Vercel, all database edits and uploads are temporary.

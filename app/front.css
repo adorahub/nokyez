@@ -1,0 +1,435 @@
+.tape {
+  display: flex;
+  overflow: hidden;
+  align-items: center;
+  font:
+    400 clamp(28px, 8.2vw, var(--size))/1.2 Italiana,
+    serif;
+  text-transform: uppercase;
+  letter-spacing: -0.055em;
+  padding: 40px 0;
+  border-block: 1px solid #eee;
+  margin-top: 18px;
+}
+.tape > div {
+  white-space: pre;
+  flex: none;
+  animation: strip var(--duration, 40s) linear infinite;
+}
+.tape:hover > div,
+.tape:focus > div {
+  animation-play-state: paused;
+}
+@keyframes strip {
+  to {
+    transform: translateX(-100%);
+  }
+}
+.figure img,
+.campaign img {
+  transform-origin: 50% 85%;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .figure:hover img,
+  .campaign:hover img {
+    animation: sway 0.95s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  }
+}
+@keyframes sway {
+  0%,
+  100% {
+    transform: none;
+  }
+  22% {
+    transform: translateX(-2%) rotate(-2.7deg) scale(1.025);
+  }
+  45% {
+    transform: translateX(1.8%) rotate(2.1deg) scale(1.02);
+  }
+  66% {
+    transform: rotate(-1.3deg);
+  }
+  84% {
+    transform: rotate(0.6deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tape > div {
+    animation: none;
+  }
+  .tape {
+    overflow: auto;
+  }
+}
+.campaign,
+.shelves,
+.benefits,
+.bottomInfo {
+  font-family: Outfit, Arial, sans-serif;
+}
+.campaign {
+  height: clamp(480px, 48vw, 780px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: white;
+  display: flex;
+  align-items: center;
+  padding: 7vw;
+  background-image: radial-gradient(
+    ellipse at 72% 42%,
+    #ffffff4d,
+    transparent 53%
+  );
+}
+.campaign img {
+  height: 100%;
+  width: 56%;
+  object-fit: contain;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: -2;
+}
+.campaign:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #0006, transparent 78%);
+  z-index: -1;
+}
+.campaign h2 {
+  font: 600 clamp(30px, 4.2vw, 74px)/1.12 Outfit;
+  letter-spacing: -0.04em;
+  max-width: 12em;
+  margin: 26px 0;
+}
+.campaign small {
+  font: 14px monospace;
+  letter-spacing: 4px;
+}
+.campaign .light {
+  margin: 0;
+  border: 0;
+  padding: 22px 40px;
+}
+.shelves {
+  padding: 0 5vw 50px;
+  max-width: 1550px;
+  margin: auto;
+}
+.shelves h2 {
+  font: 400 clamp(23px, 2.4vw, 38px)/1.1 Outfit;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+.shelves > .line {
+  margin: 48px 0 26px;
+}
+.shelves > .line a {
+  font: 12px monospace;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+}
+.shelf {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 48px) / 3);
+  gap: 24px;
+  overflow: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  padding-bottom: 10px;
+}
+.tile {
+  position: relative;
+  display: block;
+  scroll-snap-align: start;
+  text-align: left;
+  font-size: 17px;
+  align-self: start;
+  min-width: 0;
+}
+.tile img,
+.duo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  background: #eee;
+}
+.tile small,
+.tile b {
+  display: block;
+  text-transform: uppercase;
+}
+.tile small {
+  color: #747474;
+  letter-spacing: 1px;
+  margin: 17px 0 5px;
+  font: 12px monospace;
+}
+.tile b {
+  font-size: 14px;
+  margin-bottom: 7px;
+  font-weight: 600;
+}
+.tools {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  gap: 8px;
+}
+.tools button {
+  border-radius: 50%;
+  background: white;
+  width: 35px;
+  height: 35px;
+  font-size: 20px;
+  box-shadow: 0 2px 12px #0001;
+}
+.tools button[aria-pressed="true"] {
+  background: black;
+  color: white;
+}
+.duo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4%;
+  background: #eeeef0;
+}
+.duo img {
+  width: 54%;
+  mix-blend-mode: multiply;
+  transform: rotate(-6deg);
+}
+.duo img + img {
+  width: 34%;
+  transform: rotate(8deg);
+}
+.compare {
+  background: #f5f5f5;
+  padding: 20px;
+  margin: 15px 0;
+}
+.compare button {
+  float: right;
+}
+.benefits {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 22px;
+  padding: 66px 4vw;
+  text-align: center;
+}
+.benefits svg {
+  display: block;
+  margin: 0 auto 10px;
+  width: 50px;
+  height: 50px;
+  padding: 13px;
+  border: 1px solid #ddd;
+  border-radius: 50%;
+}
+.benefits b {
+  font-size: 17px;
+  font-weight: 400;
+}
+.benefits p {
+  font-size: 14px;
+  line-height: 1.4;
+  color: #666;
+  margin: 5px auto;
+  max-width: 240px;
+}
+.bottomInfo {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.25fr;
+  padding: 56px 5%;
+  align-items: start;
+  gap: 36px;
+  background: #111;
+}
+.bottomInfo .logo img {
+  mix-blend-mode: screen;
+}
+.bottomInfo details {
+  padding: 0;
+  border: none;
+}
+.bottomInfo summary,
+.bottomInfo small {
+  font: 13px monospace;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+}
+.bottomInfo details a,
+.bottomInfo details button {
+  display: block;
+  margin: 12px 0;
+  text-transform: none;
+}
+.networks {
+  display: flex;
+  gap: 20px;
+}
+.bottomInfo form p {
+  max-width: none;
+  color: #ccc;
+  font-size: 16px;
+  margin: 15px 0;
+}
+.bottomInfo form div {
+  border: 1px solid #666;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  padding: 4px;
+}
+.bottomInfo input {
+  width: 100%;
+  padding: 8px 14px;
+  margin: 0;
+  border: 0;
+  cursor: text;
+}
+.bottomInfo button[aria-label="Subscribe"] {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: white;
+  color: black;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  font-size: 20px;
+}
+.bottomInfo label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  margin-top: 20px;
+}
+.bottomInfo input[type="checkbox"] {
+  width: auto;
+}
+.legal {
+  grid-column: 1/-1;
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid #444;
+  padding-top: 36px;
+  text-align: center;
+  color: #bbb;
+}
+.homeEditor fieldset {
+  padding: 0;
+  min-width: 0;
+  border: none;
+}
+.homeEditor label {
+  text-transform: capitalize;
+}
+.homeEditor .entry {
+  background: #f7f7f7;
+  padding: 20px;
+  margin: 12px 0;
+}
+.photoField {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.photoField img {
+  height: 130px;
+  width: 100px;
+  object-fit: contain;
+  background: #ddd;
+}
+.photoField button {
+  width: auto;
+}
+.homeEditor input[type="color"] {
+  height: 50px;
+}
+.homeEditor > .cta {
+  position: sticky;
+  bottom: 8px;
+}
+@media (max-width: 760px) {
+  .campaign {
+    height: min(165vw, 860px);
+    padding: 8vw;
+  }
+  .campaign img {
+    width: 100%;
+    object-fit: cover;
+  }
+  .campaign h2 {
+    font-size: clamp(27px, 6.6vw, 38px);
+  }
+  .campaign:after {
+    background: linear-gradient(90deg, #0006, #0001);
+  }
+  .shelves {
+    padding-inline: 4vw;
+  }
+  .shelf {
+    grid-auto-columns: calc(50% - 8px);
+    gap: 16px;
+  }
+  .shelves > .line {
+    margin: 30px 0 22px;
+  }
+  .tile b {
+    font-size: 13px;
+  }
+  .tools {
+    top: 7px;
+    right: 7px;
+  }
+  .tools button {
+    width: 30px;
+    height: 30px;
+    font-size: 17px;
+  }
+  .benefits {
+    grid-template-columns: 1fr 1fr;
+    padding-block: 48px;
+  }
+  .bottomInfo {
+    grid-template-columns: 1fr;
+    gap: 25px;
+  }
+  .bottomInfo details {
+    border-block: 1px solid #444;
+    padding: 18px 0;
+  }
+  .legal {
+    flex-direction: column;
+    gap: 24px;
+  }
+  .legal small {
+    font-size: 11px;
+  }
+}
+#catalog.shelves {
+  padding: 1px 5vw 44px;
+}
+.shelf .duo img {
+  mix-blend-mode: normal;
+  border-radius: 5px;
+}
+@media (max-width: 760px) {
+  #catalog.shelves {
+    padding: 1px 4vw 30px;
+  }
+  .tape {
+    margin: 0;
+    padding: 28px 0;
+  }
+}

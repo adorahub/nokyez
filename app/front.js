@@ -1,0 +1,322 @@
+"use client";
+import { useContext, useState, useRef, useEffect } from "react";
+import Link from "next/link";
+import { Context, money } from "./store";
+import { home } from "./home-config";
+import Hero from "./runway";
+function Tape({ h }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const node = ref.current;
+    const sync = () =>
+      node.parentElement.style.setProperty(
+        "--duration",
+        node.scrollWidth / h.speed + "s",
+      );
+    const observer = new ResizeObserver(sync);
+    observer.observe(node);
+    sync();
+    return () => observer.disconnect();
+  }, [h.speed]);
+  const copy = Array.from(
+    { length: Math.max(2, Math.ceil(180 / h.ticker.length)) },
+    () => h.ticker,
+  ).join("　");
+  return (
+    <div
+      className="tape"
+      tabIndex={0}
+      aria-label={h.ticker}
+      style={{ "--size": h.fontSize + "px" }}
+    >
+      <div ref={ref} aria-hidden>
+        {copy}　
+      </div>
+      <div aria-hidden>{copy}　</div>
+    </div>
+  );
+}
+function Heart({ p }) {
+  const { wish, toggle } = useContext(Context);
+  return (
+    <button
+      aria-label={"Save " + p.name}
+      aria-pressed={wish.includes(p.id)}
+      onClick={() => toggle(p.id)}
+    >
+      {wish.includes(p.id) ? "♥" : "♡"}
+    </button>
+  );
+}
+function Rows({ h }) {
+  const { products, category, change } = useContext(Context);
+  const [compare, set] = useState([]),
+    [pair, choose] = useState(null);
+  const modal = useRef();
+  const picks = [
+    ...new Set(
+      h.picks
+        .map((row) => products.find((p) => p.id === row.product))
+        .filter(Boolean),
+    ),
+  ];
+  const items = category
+    ? products.filter((p) => p.category === category)
+    : picks.length
+      ? picks
+      : products;
+  const pairs = h.pairs
+    .map((v) => ({
+      ...v,
+      a: products.find((x) => x.id === v.product),
+      b: products.find((x) => x.id === v.extra),
+    }))
+    .filter((v) => v.a && v.b);
+  function header(t) {
+    return (
+      <div className="line">
+        <h2>{t}</h2>
+        <Link href="/search">{h.viewAll}　›</Link>
+      </div>
+    );
+  }
+  return (
+    <section className="shelves" id="catalog">
+      {header(category || h.collection)}
+      <div className="shelf">
+        {items.map((p) => (
+          <div className="tile" key={p.id}>
+            <Link href={p.url}>
+              <img src={p.image} alt={p.name} />
+              <small>{h.brand}</small>
+              <b>{p.name}</b>
+              {money(p.price)}.00
+            </Link>
+            <div className="tools">
+              <Heart p={p} />
+              <button
+                aria-label={"Compare " + p.name}
+                aria-pressed={compare.includes(p.id)}
+                onClick={() =>
+                  set(
+                    compare.includes(p.id)
+                      ? compare.filter((x) => x !== p.id)
+                      : [...compare.slice(-1), p.id],
+                  )
+                }
+              >
+                ⇄
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+      {!items.length && <p>No items in this category.</p>}
+      {!!compare.length && (
+        <div className="compare">
+          <button onClick={() => set([])}>Clear ×</button>
+          <h3>
+            {compare.length === 1
+              ? "Select another product to compare"
+              : "Compare products"}
+          </h3>
+          <div className="pair">
+            {products
+              .filter((x) => compare.includes(x.id))
+              .map((x) => (
+                <Link key={x.id} href={x.url}>
+                  {x.name}
+                  <br />
+                  {money(x.price)} · {x.color}
+                  <br />
+                  {x.sizes.join(" / ")}
+                </Link>
+              ))}
+          </div>
+        </div>
+      )}
+      {!!pairs.length && (
+        <>
+          {header(h.combos)}
+          <div className="shelf">
+            {pairs.map((v, i) => (
+              <button
+                className="tile"
+                key={i}
+                onClick={() => {
+                  choose(v);
+                  modal.current.showModal();
+                }}
+              >
+                <span className="duo">
+                  <img alt={v.a.name} src={v.a.image} />
+                  <img alt={v.b.name} src={v.b.image} />
+                </span>
+                <small>{h.brand}</small>
+                <b>{v.title}</b>
+                {money(v.a.price + v.b.price)}.00
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <dialog ref={modal} aria-label={h.pairAction}>
+        <button
+          className="close"
+          aria-label="Close pair"
+          onClick={() => modal.current.close()}
+        >
+          ×
+        </button>
+        {pair && (
+          <form
+            key={pair.title + pair.a.id + pair.b.id}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const data = new FormData(e.currentTarget);
+              modal.current.close();
+              change(
+                [pair.a, pair.b].map(
+                  (p) => p.id + "|" + data.get(String(p.id)),
+                ),
+                1,
+              );
+            }}
+          >
+            <h2>{pair.title}</h2>
+            {[pair.a, pair.b].map((p) => (
+              <label key={p.id}>
+                <img width="90" src={p.image} alt="" />
+                <br />
+                {p.name} · {money(p.price)}
+                <select name={String(p.id)}>
+                  {p.sizes.map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </select>
+              </label>
+            ))}
+            <button className="cta" disabled={!pair.a.stock || !pair.b.stock}>
+              {h.pairAction} · {money(pair.a.price + pair.b.price)}
+            </button>
+          </form>
+        )}
+      </dialog>
+    </section>
+  );
+}
+const glyphs = [
+  "M12 2l3 6 7 2-5 5 1 7-6-4-6 4 1-7-5-5 7-2Z",
+  "M4 7h16v14H4z M8 10V6a4 4 0 0 1 8 0v4",
+  "M2 7h12v10H2z M14 10h5l3 4v3h-8 M7 19a2 2 0 1 1-4 0 2 2 0 0 1 4 0M21 19a2 2 0 1 1-4 0 2 2 0 0 1 4 0",
+  "M12 21L3 12C-3 3 8 0 12 7C16 0 27 3 21 12Z",
+];
+export function Front() {
+  const { settings } = useContext(Context),
+    h = home(settings);
+  const parts = {
+    Hero: <Hero />,
+    "Moving headline": <Tape h={h} />,
+    Campaign: (
+      <section className="campaign" style={{ backgroundColor: h.background }}>
+        <img src={h.campaign} alt={h.brand} />
+        <div>
+          <small>{h.issue}</small>
+          <h2>{h.campaignTitle}</h2>
+          <Link className="cta light" href={h.destination}>
+            {h.discover}
+          </Link>
+        </div>
+      </section>
+    ),
+    "Product rows": <Rows h={h} />,
+    "Brand story": (
+      <section id="story" className="story">
+        <small>{h.storyLabel}</small>
+        <h2>{settings.headline}</h2>
+        <p>{settings.story}</p>
+      </section>
+    ),
+    Benefits: (
+      <section className="benefits">
+        {h.benefits.map((v, i) => (
+          <div key={i}>
+            <svg viewBox="0 0 24 24">
+              <path d={glyphs[i % 4]} />
+            </svg>
+            <b>{v.title}</b>
+            <p>{v.copy}</p>
+          </div>
+        ))}
+      </section>
+    ),
+  };
+  return h.sections
+    .filter((s) => s.show)
+    .map((s) => <div key={s.name}>{parts[s.name]}</div>);
+}
+export function Bottom({ h, open }) {
+  const [note, message] = useState("");
+  async function join(e) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    try {
+      const res = await fetch("/api/shop", {
+        method: "POST",
+        body: new FormData(form),
+      });
+      if (!res.ok) throw Error();
+      form.reset();
+      message("Demo signup saved. No emails will be sent.");
+    } catch {
+      message("Unable to save. Please retry.");
+    }
+  }
+  return (
+    <footer className="bottomInfo">
+      <div>
+        <Link href="/" className="logo">
+          <img src={h.logo} alt={h.brand} />
+        </Link>
+        <div className="networks">
+          {h.socialInstagram && <a href={h.socialInstagram}>Instagram ↗</a>}
+          {h.socialX && <a href={h.socialX}>X ↗</a>}
+        </div>
+      </div>
+      <details open>
+        <summary>{h.footerMenu}</summary>
+        <Link href="/search">{h.shop}</Link>
+        {h.sections.some((s) => s.show && s.name === "Brand story") && (
+          <Link href="/#story">{h.storyLink}</Link>
+        )}
+        <Link href="/account">{h.account}</Link>
+        <button onClick={() => open("Wishlist")}>{h.favorites}</button>
+        <button onClick={() => open("Shopping bag")}>{h.bagLabel}</button>
+      </details>
+      <form onSubmit={join}>
+        <small>{h.newsTitle}</small>
+        <p>{h.newsCopy}</p>
+        <input type="hidden" name="action" value="newsletter" />
+        <div>
+          <input
+            type="email"
+            aria-label="Newsletter email"
+            placeholder="Email"
+            required
+            name="email"
+          />
+          <button aria-label="Subscribe">→</button>
+        </div>
+        <label>
+          <input type="checkbox" name="consent" required />
+          {h.consent}
+        </label>
+        <p role="status">{note}</p>
+      </form>
+      <div className="legal">
+        <small>{h.copyright}</small>
+        <small>{h.payments}</small>
+      </div>
+    </footer>
+  );
+}

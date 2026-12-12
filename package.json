@@ -8,6 +8,8 @@
     "setup-admin": "node scripts/admin.mjs"
   },
   "dependencies": {
+    "@fontsource/italiana": "5.3.1",
+    "@fontsource/outfit": "5.3.1",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",

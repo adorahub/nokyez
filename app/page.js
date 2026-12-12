@@ -1,6 +1,4 @@
-import { catalog } from "./db";
-import Hero from "./runway";
-import { Catalog } from "./store";
+import { Front } from "./front";
 import { base, meta } from "./seo";
 export const metadata = meta(
   "INNERNOKYES | Underwear & Socks in Nigeria",
@@ -8,7 +6,6 @@ export const metadata = meta(
   "/",
 );
 export default function Home() {
-  const { settings } = catalog();
   return (
     <main>
       <script
@@ -22,13 +19,7 @@ export default function Home() {
           }),
         }}
       />
-      <Hero />
-      <Catalog />
-      <section className="story" id="story">
-        <small>01　 /　THE BRAND</small>
-        <h2>{settings.headline}</h2>
-        <p>{settings.story}</p>
-      </section>
+      <Front />
     </main>
   );
 }

@@ -2,6 +2,7 @@
 import { useContext, useState } from "react";
 import { Context, Cards, money } from "./store";
 import Link from "next/link";
+import Editor from "./editor";
 async function send(e, action, done) {
   e.preventDefault();
   const form = e.currentTarget,
@@ -331,20 +332,24 @@ export function Admin({ products, settings, orders }) {
       </div>
       <h1>Store management</h1>
       <div className="options">
-        {["Products", "Homepage & fees", "Orders"].map((t) => (
-          <button
-            key={t}
-            aria-pressed={t === tab}
-            onClick={() => {
-              select(t);
-              set(null);
-            }}
-          >
-            {t}
-          </button>
-        ))}
+        {["Products", "Homepage editor", "Homepage & fees", "Orders"].map(
+          (t) => (
+            <button
+              key={t}
+              aria-pressed={t === tab}
+              onClick={() => {
+                select(t);
+                set(null);
+              }}
+            >
+              {t}
+            </button>
+          ),
+        )}
       </div>
-      {tab === "Orders" ? (
+      {tab === "Homepage editor" ? (
+        <Editor {...{ products, settings, send, reload }} />
+      ) : tab === "Orders" ? (
         <Orders orders={orders} admin />
       ) : tab === "Homepage & fees" ? (
         <form onSubmit={(e) => send(e, "settings", reload)}>
