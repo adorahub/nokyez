@@ -7,7 +7,7 @@ export const live =
   Boolean(domain) &&
   process.env.VERCEL_ENV !== "preview" &&
   base.protocol === "https:";
-export function meta(title, description, path, image = "/campaign.webp") {
+export function meta(title, description, path, image = "/innernokyes.webp") {
   const images = [{ url: image, alt: title }];
   return {
     title,
@@ -17,7 +17,7 @@ export function meta(title, description, path, image = "/campaign.webp") {
       title,
       description,
       url: path,
-      siteName: "Nokyez",
+      siteName: "INNERNOKYES",
       type: "website",
       locale: "en_NG",
       images,

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { products, money } from "../../catalog";
+import { products } from "../../catalog";
 import { base, meta } from "../../seo";
 import { Buy } from "../../store";
 export const dynamicParams = false;
@@ -14,7 +14,7 @@ async function lookup(params) {
 }
 export async function generateMetadata({ params }) {
   const p = await lookup(params);
-  return meta(p.name + " | Nokyez", p.description, p.url, p.image);
+  return meta(p.name + " | INNERNOKYES", p.description, p.url, p.image);
 }
 export default async function Product({ params }) {
   const p = await lookup(params);
@@ -25,7 +25,7 @@ export default async function Product({ params }) {
     description: p.description,
     url: new URL(p.url, base).href,
     image: new URL(p.image, base).href,
-    brand: { "@type": "Brand", name: "Nokyez" },
+    brand: { "@type": "Brand", name: "INNERNOKYES" },
   };
   return (
     <main className="product">
@@ -35,12 +35,18 @@ export default async function Product({ params }) {
           __html: JSON.stringify(data).replace(/</g, "\\u003c"),
         }}
       />
-      <Image src={p.image} alt={p.name} width={627} height={627} unoptimized />
+      <Image
+        src={p.image}
+        alt={p.name}
+        width={p.width}
+        height={p.height}
+        unoptimized
+      />
       <div>
         <Link href="/#catalog">← Shop all</Link>
         <h1>{p.name}</h1>
         <p>{p.description}</p>
-        <p>{money(p.price)} · Sample price</p>
+        <p>Pricing coming soon</p>
         <Buy id={p.id} />
       </div>
     </main>

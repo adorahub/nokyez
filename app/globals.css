@@ -221,7 +221,7 @@ article img {
   filter: brightness(0.94);
 }
 .banner {
-  background: #242322 url(/campaign.webp) no-repeat 80% 15%/40% auto;
+  background: #242322 none no-repeat 80% 15%/40% auto;
   color: white;
 }
 .banner h2 {
@@ -430,5 +430,94 @@ form button {
 @media (max-width: 700px) {
   .product {
     grid-template-columns: 1fr;
+  }
+}
+.logo img {
+  width: min(190px, 42vw);
+  height: auto;
+}
+footer .logo img {
+  filter: invert(1);
+}
+.feature {
+  display: grid;
+  grid-template-columns: 45% 55%;
+  background: #f5f5f5;
+  align-items: center;
+}
+.feature img {
+  width: 100%;
+  height: clamp(490px, 48vw, 80vh);
+  object-fit: cover;
+  object-position: center 32%;
+}
+.intro {
+  padding: 5vw;
+}
+.intro h1 {
+  font: normal 7.3vw/0.96 Georgia;
+  letter-spacing: -0.065em;
+  margin: 3vw 0 2vw;
+}
+.intro .cta {
+  margin: 30px 0;
+}
+.steps {
+  display: flex;
+  gap: 12px;
+}
+.steps button {
+  padding: 12px 18px;
+  border-bottom: 2px solid #ccc;
+  font-size: 12px;
+}
+.steps button[aria-pressed="true"] {
+  border-color: black;
+}
+#grid {
+  grid-template-columns: repeat(3, 1fr);
+  margin-bottom: 0;
+}
+#grid img {
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+@media (max-width: 1050px) {
+  .search small {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .feature,
+  #grid {
+    grid-template-columns: 1fr;
+  }
+  .feature > a {
+    grid-row: 1;
+  }
+  .feature img {
+    height: 90vw;
+  }
+  .intro h1 {
+    font-size: 12vw;
+    margin: 16px 0;
+  }
+  .intro p {
+    display: block;
+    max-width: none;
+  }
+  .intro .cta {
+    margin: 20px 0 0;
+  }
+  .steps {
+    float: right;
+    margin-top: 20px;
+    gap: 4px;
+  }
+  .steps button {
+    padding: 12px 9px;
+  }
+  header {
+    gap: 10px;
   }
 }

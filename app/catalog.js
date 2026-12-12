@@ -1,57 +1,39 @@
 export const products = [
   [
-    "Core boxer briefs",
-    15000,
+    "Black boxer briefs",
     "Men",
-    0,
-    "Black boxer briefs with a contrasting white waistband and a close fit under jeans.",
+    "/boxers.jpg",
+    1280,
+    1170,
+    "Black boxer briefs with a long leg and a contrasting white INNERNOKYES waistband.",
   ],
   [
-    "Ribbed crop tank",
-    21000,
+    "Black bra and brief set",
     "Women",
-    1,
-    "A white ribbed tank with a cropped hem and a scoop neck for layering.",
+    "/set.webp",
+    1231,
+    1277,
+    "A black triangle bra with adjustable straps and matching briefs, finished with white INNERNOKYES bands.",
   ],
   [
-    "Crew socks",
-    8500,
+    "White crew socks",
     "Socks",
-    2,
-    "Ivory crew socks with a ribbed cuff to wear with trainers or loafers.",
+    "/socks.jpg",
+    1237,
+    1272,
+    "White ribbed crew socks with the black INNERNOKYES monogram and vertical lettering.",
   ],
-  [
-    "Flex sports bra",
-    19000,
-    "Women",
-    3,
-    "A black racerback sports bra with a wide underband and a scoop neckline.",
-  ],
-  [
-    "Boxer briefs • 2 pack",
-    27000,
-    "Men",
-    0,
-    "Two pairs of black Core boxer briefs with contrasting white waistbands.",
-  ],
-  [
-    "Crew socks • 3 pack",
-    22000,
-    "Socks",
-    2,
-    "Three pairs of ivory crew socks with tall ribbed cuffs.",
-  ],
-].map(([name, price, category, image, description], id) => {
-  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+].map(([name, category, image, width, height, description], id) => {
+  const slug = name.toLowerCase().replaceAll(" ", "-");
   return {
     id,
     name,
-    price,
     category,
-    image: "/item" + image + ".webp",
+    image,
+    width,
+    height,
     description,
     slug,
     url: "/products/" + slug,
   };
 });
-export const money = (n) => "₦" + n.toLocaleString("en-NG");

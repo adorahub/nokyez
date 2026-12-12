@@ -3,12 +3,18 @@ import { createContext, useContext, useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
-import { products, money } from "./catalog";
+import { products } from "./catalog";
 const Context = createContext(null);
 const groups = ["Men", "Women", "Socks", ""];
 function Photo({ p }) {
   return (
-    <Image src={p.image} alt={p.name} width={627} height={627} unoptimized />
+    <Image
+      src={p.image}
+      alt={p.name}
+      width={p.width}
+      height={p.height}
+      unoptimized
+    />
   );
 }
 function Cards({ items }) {
@@ -18,7 +24,6 @@ function Cards({ items }) {
       <Photo p={p} />
       {p.name}
       <br />
-      {money(p.price)}
     </Link>
   ));
 }
@@ -33,8 +38,8 @@ export default function Store({ children }) {
   const path = usePathname();
   useEffect(() => {
     try {
-      setBag(JSON.parse(localStorage.nokBag || "{}"));
-      setWish(JSON.parse(localStorage.nokWish || "[]"));
+      setBag(JSON.parse(localStorage.innerBag || "{}"));
+      setWish(JSON.parse(localStorage.innerWish || "[]"));
     } catch {}
   }, []);
   function open(label) {
@@ -57,7 +62,7 @@ export default function Store({ children }) {
     if (!next[key]) delete next[key];
     setBag(next);
     try {
-      localStorage.nokBag = JSON.stringify(next);
+      localStorage.innerBag = JSON.stringify(next);
     } catch {}
     open("Shopping bag");
   }
@@ -67,7 +72,7 @@ export default function Store({ children }) {
       : [...wish, id];
     setWish(next);
     try {
-      localStorage.nokWish = JSON.stringify(next);
+      localStorage.innerWish = JSON.stringify(next);
     } catch {}
   }
   const count = Object.values(bag).reduce((a, b) => a + b, 0);
@@ -97,7 +102,13 @@ export default function Store({ children }) {
           ☰
         </button>
         <Link href="/" className="logo">
-          NOKYEZ
+          <Image
+            src="/innernokyes.webp"
+            alt="INNERNOKYES"
+            width={1280}
+            height={427}
+            unoptimized
+          />
         </Link>
         <nav>
           <button onClick={() => shop()}>Shop</button>
@@ -130,12 +141,18 @@ export default function Store({ children }) {
       {children}
       <footer>
         <Link className="logo" href="/">
-          NOKYEZ
+          <Image
+            src="/innernokyes.webp"
+            alt="INNERNOKYES"
+            width={1280}
+            height={427}
+            unoptimized
+          />
         </Link>
         <Link href="/#story">Our story</Link>
         <button onClick={() => open("Wishlist")}>Wishlist</button>
         <button onClick={() => open("Shopping bag")}>Shopping bag</button>
-        <small>© 2026 NOKYEZ</small>
+        <small>© 2026 INNERNOKYES</small>
       </footer>
       <dialog
         ref={dialog}
@@ -198,23 +215,12 @@ export default function Store({ children }) {
                       >
                         +
                       </button>
-                      {money(p.price * n)}
                     </div>
                   </div>
                 );
               })}
               {count ? (
                 <>
-                  <p>
-                    Subtotal　
-                    {money(
-                      Object.entries(bag).reduce(
-                        (sum, [k, n]) =>
-                          sum + products[k.split("-")[0]].price * n,
-                        0,
-                      ),
-                    )}
-                  </p>
                   <p>Preview only. Checkout is unavailable.</p>
                 </>
               ) : (
@@ -260,93 +266,48 @@ export function Buy({ id }) {
 }
 export function Hero() {
   const [i, set] = useState(0);
-  const { shop } = useContext(Context);
+  const p = products[i];
   return (
-    <section className="hero">
-      <small>NOKYEZ　 /　 0{i + 1} / 04</small>
-      <h1>
-        {["EVERYDAY", "CLEAN", "SOFT", "PURE"][i]}
-        <br />
-        <span>{["COMFORT", "LINES", "LAYERS", "COTTON"][i]}</span>
-      </h1>
-      <Image
-        id="models"
-        src="/campaign.webp"
-        alt="Nokyez denim and white basics campaign"
-        width={740}
-        height={1110}
-        unoptimized
-        preload
-        style={{
-          transform:
-            "translateX(-50%) " +
-            ["", "scaleX(-1)", "scale(1.4)", "scale(-1.4,1.4)"][i],
-        }}
-      />
-      <div className="bottom">
-        <p>
-          Soft cotton, clean lines and a fit that moves with you. Everyday
-          underwear for him and her.
-        </p>
-        <div>
-          <button className="cta" onClick={() => shop("Men")}>
-            Shop men
-          </button>{" "}
-          <button className="cta light" onClick={() => shop("Women")}>
-            Shop women
-          </button>
+    <section className="feature">
+      <div className="intro">
+        <small>INNERNOKYES　 /　 0{i + 1} OF 03</small>
+        <h1>{["Boxer briefs", "The matching set", "Crew socks"][i]}</h1>
+        <p>{p.description}</p>
+        <Link className="cta" href={p.url}>
+          View product　↗
+        </Link>
+        <div className="steps">
+          {products.map((item, j) => (
+            <button
+              key={j}
+              aria-label={item.name}
+              aria-pressed={i === j}
+              onClick={() => set(j)}
+            >
+              0{j + 1}
+            </button>
+          ))}
         </div>
       </div>
-      <div id="slides">
-        {groups.map((g, j) => (
-          <button
-            key={g}
-            aria-label={"Slide " + (j + 1)}
-            className={i === j ? "active" : ""}
-            onClick={() => set(j)}
-          />
-        ))}
-      </div>
+      <Link href={p.url}>
+        <Photo p={p} />
+      </Link>
     </section>
-  );
-}
-export function Range({ discover }) {
-  const { shop } = useContext(Context);
-  return discover ? (
-    <button className="cta light" onClick={() => shop()}>
-      Discover
-    </button>
-  ) : (
-    <div id="tiles">
-      {groups.map((g, i) => (
-        <button key={g} className="card" onClick={() => shop(g)}>
-          <Photo p={products[i]} />
-          Shop {g || "all"} →
-        </button>
-      ))}
-    </div>
   );
 }
 export function Catalog() {
   const { shop, category } = useContext(Context);
-  const items = products.filter((p) => !category || p.category === category);
   return (
     <section id="catalog">
       <div className="line">
-        <h2>{category || "For Him & Her"}</h2>
+        <h2>{category || "The collection"}</h2>
         <button onClick={() => shop()}>View all ↗</button>
       </div>
       <div id="grid">
-        <Cards items={items.filter((p) => p.id < 4)} />
+        <Cards
+          items={products.filter((p) => !category || p.category === category)}
+        />
       </div>
-      {items.some((p) => p.id >= 4) && (
-        <>
-          <h2>Combo Deals</h2>
-          <div id="sets">
-            <Cards items={items.filter((p) => p.id >= 4)} />
-          </div>
-        </>
-      )}
     </section>
   );
 }

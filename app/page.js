@@ -1,8 +1,8 @@
-import { Hero, Range, Catalog } from "./store";
+import { Hero, Catalog } from "./store";
 import { base, meta } from "./seo";
 export const metadata = meta(
-  "Nokyez | Underwear, Tanks & Socks in Nigeria",
-  "Explore Nokyez everyday essentials for men and women. Browse boxer briefs, ribbed tanks, sports bras, crew socks and multipacks priced in naira.",
+  "INNERNOKYES | Underwear & Socks in Nigeria",
+  "Explore INNERNOKYES everyday essentials for men and women. Browse black boxer briefs, matching bra and brief sets, and white crew socks.",
   "/",
 );
 export default function Home() {
@@ -14,31 +14,21 @@ export default function Home() {
           __html: JSON.stringify({
             "@context": "https://schema.org",
             "@type": "WebSite",
-            name: "Nokyez",
+            name: "INNERNOKYES",
             url: base.href,
           }),
         }}
       />
       <Hero />
+      <Catalog />
       <section className="story" id="story">
         <small>01　 /　THE BRAND</small>
         <h2>What you wear first should feel like a second skin.</h2>
         <p>
-          Nokyez starts with the pieces closest to you. Our collection pairs
-          simple silhouettes with soft textures, from ribbed tanks to everyday
-          briefs.
+          Our first collection pairs black underwear with crisp white bands. The
+          same monogram runs down our white crew socks.
         </p>
       </section>
-      <section className="range">
-        <h2>Shop the Range</h2>
-        <Range />
-      </section>
-      <section className="banner">
-        <small>NOKYEZ　 /　 001</small>
-        <h2>Down to the essentials.</h2>
-        <Range discover />
-      </section>
-      <Catalog />
     </main>
   );
 }
