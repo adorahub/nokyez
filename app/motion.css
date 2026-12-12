@@ -11,7 +11,7 @@
 }
 @media (max-width: 950px) {
   dialog[aria-label="Shop"] {
-    width: 50vw;
+    width: 75vw;
     margin: 0 auto 0 0;
     height: 100dvh;
     max-height: 100dvh;
@@ -145,75 +145,135 @@
   padding: 17px 26px;
   border-radius: 30px;
 }
+
 .membership {
+  --wine: #671329;
   display: grid;
   place-items: center;
-  background: #e1f5a8;
-  padding: 52px 4%;
-  min-height: 80svh;
+  background: #f6eff1;
+  padding: 48px 0;
+  min-height: 82svh;
 }
 .member {
-  width: min(420px, 92vw);
-  background: white;
-  border-radius: 38px;
-  padding: 34px 14px 25px;
+  width: min(440px, 100%);
+  background: var(--wine);
+  border-radius: 34px;
+  overflow: hidden;
   text-align: center;
-  box-shadow: 0 22px 70px #40551524;
-  animation: rise 0.6s;
+  animation: rise 0.5s;
+  box-shadow: 0 20px 54px #48051918;
 }
-.member img {
-  width: 57%;
-  margin: 8px auto 32px;
-  display: block;
-}
-.ink {
-  border-radius: 33px;
-  background: #202020;
-  padding: 26px 8% 32px;
-  color: white;
-  text-align: left;
-}
-.modes {
-  display: flex;
+.memberTop {
   position: relative;
-  width: 85%;
-  margin: 0 auto 18px;
-  background: #373737;
-  border-radius: 28px;
-  padding: 4px;
+  isolation: isolate;
+  height: 162px;
+  padding: 26px 0;
+  color: white;
 }
-.modes:before {
+.memberTop:before,
+.memberTop:after {
   content: "";
   position: absolute;
-  background: #626262;
-  border-radius: 24px;
-  width: calc(50% - 4px);
-  inset: 4px auto 4px 4px;
-  transition: transform 0.45s cubic-bezier(0.22, 0.8, 0.24, 1);
+  z-index: -1;
+  right: -75px;
+  top: -142px;
+  background: #ffffff0c;
+  width: 220px;
+  height: 310px;
+  transform: rotate(-52deg);
+  border-radius: 70px;
+  transition: transform 0.55s;
 }
-.joining .modes:before {
-  transform: translateX(100%);
+.memberTop:after {
+  right: -107px;
+  top: -164px;
+}
+.joining .memberTop:before,
+.joining .memberTop:after {
+  transform: rotate(-62deg) translateX(-18px);
+}
+.memberTop h1 {
+  font:
+    600 20px/1.5 Outfit,
+    sans-serif;
+  letter-spacing: 0;
+  margin: 0;
+  color: white;
+  text-transform: none;
+}
+.memberTop a {
+  position: absolute;
+  left: 20px;
+  top: 18px;
+  font-size: 26px;
+  padding: 6px;
+}
+.member form {
+  position: relative;
+  background: white;
+  border-radius: 36px 36px 0 0;
+  padding: 38px 10% 36px;
+  color: #575257;
+}
+.credential {
+  display: block;
+  min-height: 0;
+  overflow: hidden;
+}
+.credential span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid #ddd;
+  padding: 24px 0 10px;
+  color: #29232a;
+}
+.credential span:focus-within {
+  border-color: var(--wine);
+}
+.credential input {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  padding: 4px 0;
+  cursor: text;
+  border: none;
+  font-size: 16px;
+  outline: none;
+}
+.member small {
+  display: block;
+  text-align: left;
+  margin-top: 12px;
+  letter-spacing: 0;
+  text-transform: none;
 }
 .member button {
-  text-transform: none;
-  position: relative;
-  padding: 12px;
-  width: 50%;
-  font-weight: 600;
-}
-.ink label {
-  display: block;
-  font-size: 13px;
-  padding-top: 18px;
-}
-.ink input {
-  display: block;
-  cursor: text;
+  width: auto;
+  padding: 0;
   margin: 0;
-  padding: 10px 0;
+  color: var(--wine);
+  font-weight: 600;
+  text-transform: none;
+}
+.member .enter {
+  background: var(--wine);
+  color: white;
+  width: 100%;
+  border-radius: 16px;
+  padding: 17px;
+  margin-top: 32px;
   font-size: 16px;
-  border-color: #666;
-  outline-offset: 2px;
+}
+.member form p {
+  max-width: none;
+  margin: 32px auto 0;
+  text-align: center;
+}
+.member form > a {
+  display: block;
+  margin-top: 18px;
+  color: var(--wine);
 }
 .expand {
   display: grid;
@@ -223,28 +283,9 @@
     grid-template-rows 0.45s,
     opacity 0.4s;
 }
-.expand label {
-  min-height: 0;
-  overflow: hidden;
-  padding: 0;
-  line-height: 1.4;
-}
-.expand label:before {
-  content: "";
-  display: block;
-  height: 18px;
-}
 .joining .expand {
   grid-template-rows: 1fr;
   opacity: 1;
-}
-.member .enter {
-  background: white;
-  color: black;
-  width: 100%;
-  border-radius: 28px;
-  margin-top: 32px;
-  padding: 16px;
 }
 .remember {
   display: flex;
@@ -275,14 +316,16 @@
 .remember input:checked:before {
   transform: translateX(18px);
 }
-.member > a {
-  display: inline-block;
-  margin-top: 16px;
-  font-size: 13px;
-}
 @media (max-width: 600px) {
   .membership {
-    padding: 18px 4%;
+    padding: 0;
+    min-height: 0;
+    background: white;
+    align-items: start;
+  }
+  .member {
+    border-radius: 0;
+    box-shadow: none;
   }
   .orbit {
     padding: 0 3%;
@@ -295,7 +338,8 @@
 @media (prefers-reduced-motion: reduce) {
   .member *,
   .member,
-  .modes:before,
+  .memberTop:before,
+  .memberTop:after,
   .orbit img,
   .feedback span,
   .remember input:before {

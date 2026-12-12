@@ -157,19 +157,21 @@ export async function POST(req) {
       });
       const address = {};
       for (const field of [
-        "first",
-        "last",
         "email",
         "phone",
         "street",
-        "city",
-        "state",
-        "postal",
         "billing",
         "payment",
         "delivery",
       ])
         address[field] = str(f[field], 300);
+      check(
+        /^\+?[0-9 ()-]+$/.test(address.phone) &&
+          /^\d{7,15}$/.test(address.phone.replace(/\D/g, "")),
+        "Enter a valid phone number.",
+      );
+      for (const field of ["first", "last", "city", "state", "postal"])
+        if (f[field]) address[field] = str(f[field], 300);
       check(
         validEmail(address.email) &&
           ["standard", "express"].includes(address.delivery) &&

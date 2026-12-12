@@ -229,9 +229,9 @@ export function Checkout({ email }) {
         <Summary {...receipt} />
         <hr />
         <p>
-          {info.first} {info.last} · {info.email}
+          {info.email} · {info.phone}
           <br />
-          {info.street}, {info.city}, {info.state}, {info.postal}
+          {info.street}
         </p>
         <div className="options">
           <button onClick={() => window.print()}>Print / Save PDF</button>
@@ -275,20 +275,34 @@ export function Checkout({ email }) {
       <form className="split" onSubmit={review}>
         <section>
           <fieldset disabled={step !== 1} hidden={step !== 1}>
-            <h3>Shipping information</h3>
-            <Field title="Country" value="Nigeria" readOnly />
+            <h3>{email ? "Delivery details" : "Guest checkout"}</h3>
+            {!email && (
+              <p>No account needed. Enter your delivery details below.</p>
+            )}
             <div className="pair">
-              <Field title="First name" name="first" />
-              <Field title="Last name" name="last" />
-              <Field title="Email" type="email" value={email} />
-              <Field title="Phone" type="tel" />
+              <Field
+                title="Email"
+                type="email"
+                autoComplete="email"
+                maxLength={254}
+                value={email || ""}
+              />
+              <Field
+                title="Phone"
+                type="tel"
+                autoComplete="tel"
+                maxLength={32}
+                minLength={7}
+                placeholder="0801 234 5678"
+              />
             </div>
-            <Field title="Street address" name="street" />
-            <div className="pair">
-              <Field title="City" />
-              <Field title="State" />
-            </div>
-            <Field title="Postal code" name="postal" />
+            <Field
+              title="Delivery address in Nigeria"
+              name="street"
+              autoComplete="street-address"
+              maxLength={300}
+              placeholder="House number, street, city and state"
+            />
             <label>
               <input
                 type="checkbox"
@@ -331,14 +345,9 @@ export function Checkout({ email }) {
                   </button>
                 </div>
                 <p>
-                  {info.first} {info.last}
-                  <br />
                   {info.email} · {info.phone}
                 </p>
-                <p>
-                  {info.street}, {info.city}, {info.state}, {info.postal},
-                  Nigeria
-                </p>
+                <p>{info.street}, Nigeria</p>
                 <p>{method === "express" ? "Express" : "Standard"} delivery</p>
                 <h3>Billing address</h3>
                 <p>{info.billing}</p>
