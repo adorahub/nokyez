@@ -3,8 +3,8 @@ import { createContext, useContext, useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, usePathname } from "next/navigation";
-import { products } from "./catalog";
-const Context = createContext(null);
+export const money = (n) => "₦" + n.toLocaleString("en-NG");
+export const Context = createContext(null);
 const groups = ["Men", "Women", "Socks", ""];
 function Photo({ p }) {
   return (
@@ -17,34 +17,46 @@ function Photo({ p }) {
     />
   );
 }
-function Cards({ items }) {
+export function Cards({ items }) {
   const { close } = useContext(Context);
   return items.map((p) => (
     <Link className="card" href={p.url} key={p.id} onClick={close}>
       <Photo p={p} />
       {p.name}
       <br />
+      {money(p.price)} · {p.stock ? p.color : "Sold out"}
     </Link>
   ));
 }
-export default function Store({ children }) {
-  const [bag, setBag] = useState({});
+export default function Store({ children, products, settings }) {
+  const [raw, setBag] = useState({});
   const [wish, setWish] = useState([]);
   const [category, setCategory] = useState("");
   const [panel, setPanel] = useState("");
-  const [query, setQuery] = useState("");
+
   const dialog = useRef(null);
   const router = useRouter();
   const path = usePathname();
   useEffect(() => {
     try {
-      setBag(JSON.parse(localStorage.innerBag || "{}"));
+      setBag(JSON.parse(localStorage.innerBag2 || "{}"));
       setWish(JSON.parse(localStorage.innerWish || "[]"));
     } catch {}
   }, []);
+  const lines = Object.entries(raw).flatMap(([key, n]) => {
+    const [id, size] = key.split("|");
+    const p = products.find((x) => String(x.id) === id);
+    return p?.sizes.includes(size) ? [{ key, n, p, size }] : [];
+  });
+  const bag = Object.fromEntries(lines.map((l) => [l.key, l.n]));
+  const subtotal = lines.reduce((sum, l) => sum + l.n * l.p.price, 0);
+  function clear() {
+    setBag({});
+    localStorage.removeItem("innerBag2");
+  }
   function open(label) {
     setPanel(label);
-    setQuery("");
+
     dialog.current.showModal();
   }
   function close() {
@@ -58,11 +70,23 @@ export default function Store({ children }) {
     else document.getElementById("catalog").scrollIntoView();
   }
   function change(key, delta) {
+    const [id] = key.split("|");
+    const used = lines
+      .filter((l) => String(l.p.id) === id)
+      .reduce((s, l) => s + l.n, 0);
+    if (
+      delta > 0 &&
+      (used + delta > products.find((p) => String(p.id) === id).stock ||
+        (bag[key] || 0) + delta > 99)
+    ) {
+      alert("Quantity exceeds available stock or the 99 item limit.");
+      return;
+    }
     const next = { ...bag, [key]: (bag[key] || 0) + delta };
     if (!next[key]) delete next[key];
     setBag(next);
     try {
-      localStorage.innerBag = JSON.stringify(next);
+      localStorage.innerBag2 = JSON.stringify(next);
     } catch {}
     open("Shopping bag");
   }
@@ -76,21 +100,32 @@ export default function Store({ children }) {
     } catch {}
   }
   const count = Object.values(bag).reduce((a, b) => a + b, 0);
-  const results = products.filter((p) =>
-    (p.name + " " + p.category)
-      .toLowerCase()
-      .includes(query.trim().toLowerCase()),
-  );
   const links = groups.map((g) => (
     <button key={g} onClick={() => shop(g)}>
       {g || "Shop all"}
     </button>
   ));
   return (
-    <Context.Provider value={{ shop, close, category, wish, toggle, change }}>
+    <Context.Provider
+      value={{
+        products,
+        settings,
+        bag,
+        lines,
+        subtotal,
+        open,
+        clear,
+        shop,
+        close,
+        category,
+        wish,
+        toggle,
+        change,
+      }}
+    >
       <div className="bar">
         <span>₦ NGN</span>
-        <small>COMFORT FOR EVERY BODY.</small>
+        <small>{settings.announcement}</small>
         <span>🇳🇬　English</span>
       </div>
       <header>
@@ -117,7 +152,7 @@ export default function Store({ children }) {
         </nav>
         <button
           className="search"
-          onClick={() => open("Search")}
+          onClick={() => router.push("/search")}
           aria-label="Search"
         >
           <svg>
@@ -137,6 +172,12 @@ export default function Store({ children }) {
           </svg>
           {count || null}
         </button>
+        <Link href="/account" aria-label="Account">
+          <svg>
+            <circle cx="10" cy="6" r="4" />
+            <path d="M2 20v-2a8 6 0 0116 0v2Z" />
+          </svg>
+        </Link>
       </header>
       {children}
       <footer>
@@ -168,23 +209,6 @@ export default function Store({ children }) {
         <article>
           <h2>{panel}</h2>
           {panel === "Shop" && links}
-          {panel === "Search" && (
-            <>
-              <input
-                autoFocus
-                type="search"
-                aria-label="Search products"
-                placeholder="Search products"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-              {results.length ? (
-                <Cards items={results} />
-              ) : (
-                "No products found."
-              )}
-            </>
-          )}
           {panel === "Wishlist" &&
             (wish.length ? (
               <Cards items={products.filter((p) => wish.includes(p.id))} />
@@ -193,13 +217,11 @@ export default function Store({ children }) {
             ))}
           {panel === "Shopping bag" && (
             <>
-              {Object.entries(bag).map(([key, n]) => {
-                const [id, size] = key.split("-");
-                const p = products[id];
+              {lines.map(({ key, n, size, p }) => {
                 return (
                   <div key={key}>
                     <p>
-                      {p.name} · {size}
+                      {p.name} · {size} · {money(p.price * n)}
                     </p>
                     <div className="line">
                       <button
@@ -221,11 +243,26 @@ export default function Store({ children }) {
               })}
               {count ? (
                 <>
-                  <p>Preview only. Checkout is unavailable.</p>
+                  <p>Subtotal　{money(subtotal)}</p>
+                  <button
+                    className="cta"
+                    onClick={() => {
+                      close();
+                      router.push("/checkout");
+                    }}
+                  >
+                    Checkout
+                  </button>
                 </>
               ) : (
                 <div className="empty-bag">
-                  <Image src="/empty-bag.jpg" width={240} height={240} alt="" unoptimized />
+                  <Image
+                    src="/empty-bag.jpg"
+                    width={240}
+                    height={240}
+                    alt=""
+                    unoptimized
+                  />
                   <p role="status">Your bag is empty</p>
                 </div>
               )}
@@ -239,42 +276,80 @@ export default function Store({ children }) {
     </Context.Provider>
   );
 }
-export function Buy({ id }) {
+export function Buy({ p }) {
   const { wish, toggle, change } = useContext(Context);
-  const sizes =
-    products[id].category === "Socks"
-      ? ["One size"]
-      : ["S", "M", "L", "XL", "XXL"];
+  const [size, set] = useState(p.sizes[0]),
+    [n, qty] = useState(1);
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        change(id + "-" + e.currentTarget.elements.size.value, 1);
-      }}
-    >
-      <label>
-        Size
-        <select name="size">
-          {sizes.map((s) => (
-            <option key={s}>{s}</option>
-          ))}
-        </select>
-      </label>
-      <button className="cta">Add to bag</button>
-      <button type="button" onClick={() => toggle(id)}>
-        {wish.includes(id) ? "Remove from wishlist" : "Add to wishlist"}
+    <div className="buy">
+      <div className="line">
+        <b>{p.color}</b>
+        <span>{p.stock ? p.stock + " in stock" : "Sold out"}</span>
+      </div>
+      <p>Size</p>
+      <div className="options">
+        {p.sizes.map((s) => (
+          <button key={s} aria-pressed={s === size} onClick={() => set(s)}>
+            {s}
+          </button>
+        ))}
+      </div>
+      <div className="line">
+        <span>Quantity</span>
+        <div className="options">
+          <button disabled={n <= 1} onClick={() => qty(n - 1)}>
+            −
+          </button>
+          {n}
+          <button
+            disabled={n >= Math.min(99, p.stock)}
+            onClick={() => qty(n + 1)}
+          >
+            +
+          </button>
+        </div>
+      </div>
+      <button
+        className="cta"
+        disabled={!p.stock}
+        onClick={() => change(p.id + "|" + size, n)}
+      >
+        Add to bag · {money(p.price * n)}
       </button>
-    </form>
+      <button onClick={() => toggle(p.id)}>
+        {wish.includes(p.id) ? "♥ Remove from wishlist" : "♡ Add to wishlist"}
+      </button>
+      <details>
+        <summary>Product details</summary>
+        {p.description} · {p.category} · IN-{String(p.id).padStart(4, "0")}
+      </details>
+      <details>
+        <summary>Care instructions</summary>
+        {p.care}
+      </details>
+      <details>
+        <summary>Delivery</summary>Choose standard or express delivery at
+        checkout. Demo orders are not shipped.
+      </details>
+    </div>
   );
 }
 export function Hero() {
   const [i, set] = useState(0);
-  const p = products[i];
+  const { products: all } = useContext(Context);
+  const featured = all
+    .filter((p) => p.featured)
+    .sort((a, b) => a.position - b.position);
+  const products = featured;
+  const p = products[i] || products[0];
+  if (!p) return null;
   return (
     <section className="feature">
       <div className="intro">
-        <small>INNERNOKYES　 /　 0{i + 1} OF 03</small>
-        <h1>{["Boxer briefs", "The matching set", "Crew socks"][i]}</h1>
+        <small>
+          INNERNOKYES　 /　 0{i + 1} OF {products.length}
+        </small>
+        <h1>{p.banner}</h1>
         <p>{p.description}</p>
         <Link className="cta" href={p.url}>
           View product　↗
@@ -293,18 +368,18 @@ export function Hero() {
         </div>
       </div>
       <Link href={p.url}>
-        <Photo p={p} />
+        <Photo p={{ ...p, image: p.cover || p.image }} />
       </Link>
     </section>
   );
 }
 export function Catalog() {
-  const { shop, category } = useContext(Context);
+  const { products, shop, category } = useContext(Context);
   return (
     <section id="catalog">
       <div className="line">
         <h2>{category || "The collection"}</h2>
-        <button onClick={() => shop()}>View all ↗</button>
+        <Link href="/search">View all ↗</Link>
       </div>
       <div id="grid">
         <Cards

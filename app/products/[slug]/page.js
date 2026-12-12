@@ -1,16 +1,12 @@
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { products } from "../../catalog";
+import { catalog } from "../../db";
 import { base, meta } from "../../seo";
 import { Buy } from "../../store";
-export const dynamicParams = false;
-export function generateStaticParams() {
-  return products.map(({ slug }) => ({ slug }));
-}
 async function lookup(params) {
   const { slug } = await params;
-  return products.find((p) => p.slug === slug) || notFound();
+  return catalog().products.find((p) => p.slug === slug) || notFound();
 }
 export async function generateMetadata({ params }) {
   const p = await lookup(params);
@@ -43,11 +39,16 @@ export default async function Product({ params }) {
         unoptimized
       />
       <div>
-        <Link href="/#catalog">← Shop all</Link>
+        <Link href="/search">← Shop all</Link>
         <h1>{p.name}</h1>
         <p>{p.description}</p>
-        <p>Pricing coming soon</p>
-        <Buy id={p.id} />
+        <p>
+          {new Intl.NumberFormat("en-NG", {
+            style: "currency",
+            currency: "NGN",
+          }).format(p.price)}
+        </p>
+        <Buy key={p.id} p={p} />
       </div>
     </main>
   );

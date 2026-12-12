@@ -1,0 +1,285 @@
+import { db, catalog, session, hash } from "../../db";
+import { cookies } from "next/headers";
+import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
+import sharp from "sharp";
+const random = () => randomBytes(32).toString("hex");
+function check(ok, message = "Check the information and try again.") {
+  if (!ok) throw new Error(message, { cause: "input" });
+}
+function str(v, max = 120) {
+  check(typeof v === "string" && v.trim() && v.length <= max);
+  return v.trim();
+}
+function number(v, max = 100000000) {
+  check(
+    v !== "" && v != null && Number.isSafeInteger(+v) && +v >= 0 && +v <= max,
+  );
+  return +v;
+}
+const validEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+async function upload(file, old) {
+  if (!file?.size) return old;
+  check(file.size <= 5000000, "Choose an image under 5 MB.");
+  let bytes;
+  try {
+    const image = sharp(Buffer.from(await file.arrayBuffer()), {
+      limitInputPixels: 30000000,
+    });
+    if (!["jpeg", "webp", "png"].includes((await image.metadata()).format))
+      throw Error();
+    bytes = await image
+      .rotate()
+      .resize({
+        width: 1800,
+        height: 1800,
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .webp({ quality: 88 })
+      .toBuffer();
+  } catch {
+    check(false, "Upload a valid JPG, PNG or WebP image.");
+  }
+  const id = hash(bytes);
+  db().prepare("INSERT OR IGNORE INTO media VALUES(?,?)").run(id, bytes);
+  return "/media/" + id;
+}
+export async function POST(req) {
+  try {
+    const origin = req.headers.get("origin");
+    if (!origin || new URL(origin).host !== req.headers.get("host"))
+      return Response.json({ error: "Invalid origin" }, { status: 403 });
+    check(
+      +req.headers.get("content-length") < 11000000,
+      "Upload smaller files.",
+    );
+    const f = Object.fromEntries(await req.formData());
+    const d = db(),
+      { token, email } = await session(),
+      action = f.action;
+    const ok = (data = {}) => Response.json(data);
+    if (action === "logout") {
+      d.prepare("DELETE FROM sessions WHERE token=?").run(token);
+      (await cookies()).delete("inner_session");
+      return ok();
+    }
+    if (["register", "login"].includes(action)) {
+      const key = str(f.email, 254).toLowerCase();
+      const admin = key === "admin";
+      check(
+        validEmail(key) || (admin && action === "login"),
+        "Enter a valid email.",
+      );
+      check(
+        typeof f.password === "string" &&
+          f.password.length >= 10 &&
+          f.password.length <= 256,
+        "Use 10–256 characters.",
+      );
+      d.prepare("DELETE FROM attempts WHERE expires<?").run(Date.now());
+      const tries = d
+        .prepare(
+          "INSERT INTO attempts VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET n=n+1 RETURNING n",
+        )
+        .get(key, Date.now() + 600000);
+      check(tries.n <= 10, "Please try again in ten minutes.");
+      const row = d.prepare("SELECT * FROM accounts WHERE email=?").get(key);
+      const salt = row?.salt || random();
+      const digest = (await promisify(scrypt)(f.password, salt, 64)).toString(
+        "hex",
+      );
+      if (action === "register") {
+        check(!row, "This email is already registered.");
+        d.prepare("INSERT INTO accounts VALUES(?,?,?,?)").run(
+          key,
+          str(f.name),
+          salt,
+          digest,
+        );
+      } else {
+        const secret = process.env.ADMIN_PASSWORD;
+        check(
+          admin
+            ? secret?.length >= 12 &&
+                timingSafeEqual(
+                  Buffer.from(hash(secret)),
+                  Buffer.from(hash(f.password)),
+                )
+            : row &&
+                timingSafeEqual(Buffer.from(row.digest), Buffer.from(digest)),
+          "Incorrect credentials or account unavailable.",
+        );
+      }
+      d.prepare("DELETE FROM attempts WHERE key=?").run(key);
+      d.prepare("DELETE FROM sessions WHERE expires<? OR token=?").run(
+        Date.now(),
+        token,
+      );
+      const value = (admin ? "a." : "") + random();
+      d.prepare("INSERT INTO sessions VALUES(?,?,?)").run(
+        hash(admin ? value + ":" + process.env.ADMIN_PASSWORD : value),
+        key,
+        Date.now() + 604800000,
+      );
+      (await cookies()).set("inner_session", value, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: origin.startsWith("https:"),
+        path: "/",
+        maxAge: 604800,
+      });
+      return ok({ admin });
+    }
+    const { products, settings } = catalog();
+    if (action === "order") {
+      const bag = JSON.parse(f.bag);
+      check(Object.keys(bag).length > 0);
+      const remaining = new Map();
+      const lines = Object.entries(bag).map(([key, n]) => {
+        const [id, size] = key.split("|");
+        const p = products.find((x) => String(x.id) === id);
+        check(
+          p && p.sizes.includes(size) && number(n, 99) > 0,
+          "Please check your bag.",
+        );
+        const left = (remaining.get(p) ?? p.stock) - n;
+        check(left >= 0, "Not enough stock. Reduce your quantity.");
+        remaining.set(p, left);
+        return { name: p.name, size, n, price: p.price };
+      });
+      const address = {};
+      for (const field of [
+        "first",
+        "last",
+        "email",
+        "phone",
+        "street",
+        "city",
+        "state",
+        "postal",
+        "billing",
+        "payment",
+        "delivery",
+      ])
+        address[field] = str(f[field], 300);
+      check(
+        validEmail(address.email) &&
+          ["standard", "express"].includes(address.delivery) &&
+          ["Card", "Bank transfer"].includes(address.payment),
+      );
+      const fee = settings[address.delivery];
+      const total = lines.reduce((sum, l) => sum + l.price * l.n, fee);
+      check(
+        total === +f.total,
+        "Prices changed. Reload before placing your order.",
+      );
+      d.exec("BEGIN IMMEDIATE");
+      try {
+        for (const [p, stock] of remaining) {
+          const update = d
+            .prepare(
+              "UPDATE items SET data=json_set(data,'$.stock',?) WHERE id=? AND json_extract(data,'$.stock')=? AND json_extract(data,'$.price')=?",
+            )
+            .run(stock, p.id, p.stock, p.price);
+          check(update.changes, "Stock changed. Reload the page.");
+        }
+        const order = {
+          lines,
+          address,
+          total,
+          fee,
+          date: new Date().toISOString(),
+          status: "Pending",
+        };
+        const id = d
+          .prepare("INSERT INTO orders(email,data) VALUES(?,?)")
+          .run(email || null, JSON.stringify(order)).lastInsertRowid;
+        d.exec("COMMIT");
+        return ok({ id });
+      } catch (e) {
+        d.exec("ROLLBACK");
+        throw e;
+      }
+    }
+    if (email !== "admin")
+      return Response.json(
+        { error: "Administrator access required." },
+        { status: 403 },
+      );
+    if (action === "settings") {
+      const data = {
+        announcement: str(f.announcement, 60),
+        headline: str(f.headline),
+        story: str(f.story, 2000),
+        standard: number(f.standard),
+        express: number(f.express),
+      };
+      d.prepare("UPDATE config SET data=?").run(JSON.stringify(data));
+    } else if (action === "status") {
+      check(
+        ["Pending", "Packed", "Shipped", "Delivered", "Cancelled"].includes(
+          f.status,
+        ),
+      );
+      d.prepare(
+        "UPDATE orders SET data=json_set(data,'$.status',?) WHERE id=?",
+      ).run(f.status, number(f.id));
+    } else if (action === "delete") {
+      d.prepare("DELETE FROM items WHERE id=?").run(number(f.id));
+    } else if (action === "product") {
+      const old = products.find((p) => String(p.id) === f.id);
+      check(old || !f.id, "Product no longer available.");
+      const name = str(f.name),
+        slug =
+          old?.slug ||
+          (name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "item") +
+            "-" +
+            random().slice(0, 6);
+      const sizes = [
+        ...new Set(
+          str(f.sizes)
+            .split(",")
+            .map((s) => str(s, 24)),
+        ),
+      ];
+      check(!sizes.some((s) => s.includes("|")), "Sizes cannot include |.");
+      const image = await upload(f.photo, old?.image);
+      check(image, "Add a product photo.");
+      const cover = await upload(f.cover, f.clear ? null : old?.cover);
+      const data = JSON.stringify({
+        name,
+        slug,
+        url: "/products/" + slug,
+        image,
+        cover,
+        width: 1000,
+        height: 1000,
+        price: number(f.price),
+        stock: number(f.stock),
+        sizes,
+        color: str(f.color),
+        category: str(f.category),
+        care: str(f.care, 1000),
+        description: str(f.description, 2000),
+        banner: f.banner?.trim() || name,
+        featured: !!f.featured,
+        position: number(f.position),
+      });
+      if (old)
+        d.prepare("UPDATE items SET data=? WHERE id=?").run(data, old.id);
+      else d.prepare("INSERT INTO items(data) VALUES(?)").run(data);
+    } else check(false);
+    return ok();
+  } catch (e) {
+    return Response.json(
+      {
+        error:
+          e.cause === "input"
+            ? e.message
+            : "Could not save. Check your details and retry.",
+      },
+      { status: 400 },
+    );
+  }
+}

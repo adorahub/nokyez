@@ -1,3 +1,4 @@
+import { catalog } from "./db";
 import { Hero, Catalog } from "./store";
 import { base, meta } from "./seo";
 export const metadata = meta(
@@ -6,6 +7,7 @@ export const metadata = meta(
   "/",
 );
 export default function Home() {
+  const { settings } = catalog();
   return (
     <main>
       <script
@@ -23,11 +25,8 @@ export default function Home() {
       <Catalog />
       <section className="story" id="story">
         <small>01　 /　THE BRAND</small>
-        <h2>What you wear first should feel like a second skin.</h2>
-        <p>
-          Our first collection pairs black underwear with crisp white bands. The
-          same monogram runs down our white crew socks.
-        </p>
+        <h2>{settings.headline}</h2>
+        <p>{settings.story}</p>
       </section>
     </main>
   );

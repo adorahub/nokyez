@@ -1,11 +1,24 @@
 # INNERNOKYES
 
-Next.js App Router storefront. Use Node 22 or 24, run `npm ci` and `npm run dev`, then open http://localhost:3000.
+Next.js demo storefront. Use Node.js 24 and a single Node server with a writable persistent disk. Run these commands from the project directory.
 
-## Production
+    npm ci
+    npm run setup-admin
+    npm run dev
 
-Set SITE_URL to your public HTTPS origin before running `npm run build` and `npm start`. On Vercel the production project URL is the fallback. Rebuild when changing domains. Without HTTPS or on Vercel preview deployments the site requests no indexing.
+Open http://localhost:3000/admin with username **admin** and the generated ADMIN_PASSWORD from .env.local. Keep this file private. The setup command preserves an existing password. To rotate the password, change it to a strong random value of at least 12 characters and restart. Rotation invalidates admin sessions. Customer registration cannot grant admin permissions.
 
-Check /robots.txt and /sitemap.xml on the live domain and submit the sitemap in Google Search Console.
+## Editing the store
 
-Edit app/catalog.js to update the catalog. Images live in public. Keep product IDs stable for saved bags and wishlists. The cart uses browser storage. There is no checkout, inventory service or payment processing. Product structured data omits offers because prices are pending.
+- Products supports adding, editing and deleting items. Set price in whole naira, stock per product and comma-separated sizes. Deleting a product removes its slide and listing. Previous orders retain their original details.
+- Each product can provide one carousel slide. Enable the homepage checkbox, set the headline and position, and optionally upload a separate cover. Smaller positions appear first. Disable the checkbox to remove the slide. If all are disabled, the carousel is hidden.
+- Homepage & fees controls the announcement, story and delivery charges. Orders shows demo orders and lets you update fulfilment status. Cancelling does not restock automatically.
+- /search filters the catalog. /account supports customer registration, login and order history. /checkout accepts sample information only. No payment or email provider is connected. Demo orders reduce stock and store the submitted addresses. Do not enter real payment details.
+
+## Hosting and data
+
+Set SITE_URL to your HTTPS origin before npm run build, then run npm start with the same environment. Set ADMIN_PASSWORD via the hosting secret manager. To enable indexing use the real public domain. Check /robots.txt and /sitemap.xml. Metadata and product routes read the current database.
+
+SQLite stores accounts, sessions, orders, catalog and uploaded images in .data/store.sqlite. For deployment set STORE_DIR to a private persistent directory outside public and back it up. Never commit this directory. app/catalog.js seeds a new database once. Removed images may remain stored and accessible by URL. Use only public product images. Standard ephemeral serverless hosting needs external database and media storage first.
+
+Before taking real orders, integrate verified payments, email verification and recovery, abuse controls, and a privacy and data retention process. This is a demo.
