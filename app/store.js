@@ -20,50 +20,15 @@ function Photo({ p }) {
     />
   );
 }
-export function QuickAdd({ p }) {
-  const { change } = useContext(Context);
-  const [selecting, setSelecting] = useState(false);
-  function add(size) {
-    setSelecting(false);
-    change(p.id + "|" + size, 1);
-  }
-  return (
-    <div className="quickAdd">
-      <button
-        type="button"
-        className="cartAction"
-        disabled={!p.stock}
-        aria-expanded={p.sizes.length > 1 ? selecting : undefined}
-        onClick={() =>
-          p.sizes.length === 1 ? add(p.sizes[0]) : setSelecting(!selecting)
-        }
-      >
-        {!p.stock ? "Sold out" : selecting ? "Choose size ×" : "Add to cart"}
-      </button>
-      {selecting && (
-        <div role="group" aria-label={"Select size for " + p.name}>
-          {p.sizes.map((size) => (
-            <button type="button" key={size} onClick={() => add(size)}>
-              {size}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
 export function Cards({ items }) {
   const { close } = useContext(Context);
   return items.map((p) => (
-    <div className="card" key={p.id}>
-      <Link href={p.url} onClick={close}>
-        <Photo p={p} />
-        {p.name}
-        <br />
-        {money(p.price)} · {p.stock ? p.color : "Sold out"}
-      </Link>
-      <QuickAdd p={p} />
-    </div>
+    <Link className="card" href={p.url} key={p.id} onClick={close}>
+      <Photo p={p} />
+      {p.name}
+      <br />
+      {money(p.price)} · {p.stock ? p.color : "Sold out"}
+    </Link>
   ));
 }
 export default function Store({ children, products, settings }) {

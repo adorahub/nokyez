@@ -257,10 +257,10 @@
   padding: 14px 39px 14px 12px;
   line-height: 1.5;
 }
-.suggestions > div > button {
+.suggestions button {
   position: absolute;
   right: 9px;
-  top: 10px;
+  bottom: 16px;
 }
 .viewer,
 .guide {

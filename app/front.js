@@ -2,7 +2,7 @@
 import { toast, useReveal } from "./feedback";
 import { useContext, useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { Context, money, QuickAdd } from "./store";
+import { Context, money } from "./store";
 import { home } from "./home-config";
 import Hero from "./runway";
 function Tape({ h }) {
@@ -95,7 +95,6 @@ function Rows({ h }) {
               <b>{p.name}</b>
               {money(p.price)}.00
             </Link>
-            <QuickAdd p={p} />
             <div className="tools">
               <Heart p={p} />
               <button
@@ -158,7 +157,6 @@ function Rows({ h }) {
             {pairs.map((v, i) => (
               <button
                 className="tile"
-                disabled={!v.a.stock || !v.b.stock}
                 key={i}
                 onClick={() => {
                   choose(v);
@@ -172,9 +170,6 @@ function Rows({ h }) {
                 <small>{h.brand}</small>
                 <b>{v.title}</b>
                 {money(v.a.price + v.b.price)}.00
-                <span className="cartAction">
-                  {v.a.stock && v.b.stock ? "Add to cart" : "Sold out"}
-                </span>
               </button>
             ))}
           </div>
