@@ -1,0 +1,48 @@
+import Link from "next/link";
+import Image from "next/image";
+import { notFound } from "next/navigation";
+import { products, money } from "../../catalog";
+import { base, meta } from "../../seo";
+import { Buy } from "../../store";
+export const dynamicParams = false;
+export function generateStaticParams() {
+  return products.map(({ slug }) => ({ slug }));
+}
+async function lookup(params) {
+  const { slug } = await params;
+  return products.find((p) => p.slug === slug) || notFound();
+}
+export async function generateMetadata({ params }) {
+  const p = await lookup(params);
+  return meta(p.name + " | Nokyez", p.description, p.url, p.image);
+}
+export default async function Product({ params }) {
+  const p = await lookup(params);
+  const data = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: p.name,
+    description: p.description,
+    url: new URL(p.url, base).href,
+    image: new URL(p.image, base).href,
+    brand: { "@type": "Brand", name: "Nokyez" },
+  };
+  return (
+    <main className="product">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(data).replace(/</g, "\\u003c"),
+        }}
+      />
+      <Image src={p.image} alt={p.name} width={627} height={627} unoptimized />
+      <div>
+        <Link href="/#catalog">← Shop all</Link>
+        <h1>{p.name}</h1>
+        <p>{p.description}</p>
+        <p>{money(p.price)} · Sample price</p>
+        <Buy id={p.id} />
+      </div>
+    </main>
+  );
+}
