@@ -13,11 +13,11 @@ export const metadata = {
   metadataBase: base,
   robots: { index: live, follow: true },
 };
-export default function Layout({ children }) {
+export default async function Layout({ children }) {
   return (
     <html lang="en-NG" data-scroll-behavior="smooth">
       <body>
-        <Store {...catalog()}>{children}</Store>
+        <Store {...await catalog()}>{children}</Store>
       </body>
     </html>
   );

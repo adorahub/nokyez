@@ -1,6 +1,6 @@
 # INNERNOKYES
 
-Next.js demo storefront. Use Node.js 24 and a single Node server with a writable persistent disk. Run these commands from the project directory.
+Next.js demo storefront. Use Node.js 24 with PostgreSQL or local SQLite. Run these commands from the project directory.
 
     npm ci
     npm run setup-admin
@@ -19,7 +19,11 @@ Open http://localhost:3000/admin with username **admin** and the generated ADMIN
 
 Set SITE_URL to your HTTPS origin before npm run build, then run npm start with the same environment. Set ADMIN_PASSWORD via the hosting secret manager. To enable indexing use the real public domain. Check /robots.txt and /sitemap.xml. Metadata and product routes read the current database.
 
-SQLite stores accounts, sessions, orders, catalog and uploaded images in .data/store.sqlite. For deployment set STORE_DIR to a private persistent directory outside public and back it up. Never commit this directory. app/catalog.js seeds a new database once. Removed images may remain stored and accessible by URL. Use only public product images. Standard ephemeral serverless hosting needs external database and media storage first.
+Set DATABASE_URL as a private server environment variable. For Supabase use the transaction pooler URL with the database password URL-encoded. Keep preview deployments isolated from production. Redeploy and check /api/health for database postgresql and ready true.
+
+On first connection the server creates a private innernokyes schema in a transaction and seeds the starter catalog once. The database role needs schema creation privileges. Keep this schema outside the public Data API. The app keeps its own accounts and sessions. Images uploaded through admin are stored in the media table and served publicly by URL. Use only public images. Back up the database. Existing SQLite records are not imported automatically.
+
+Without DATABASE_URL the local demo uses .data/store.sqlite or STORE_DIR. An invalid configured URL fails the database check and never switches to SQLite.
 
 Before taking real orders, integrate verified payments, email verification and recovery, abuse controls, and a privacy and data retention process. This is a demo.
 
@@ -31,10 +35,10 @@ For live integration, replace the simulation in app/checkout.js and the demo ord
 
 ## Vercel demo
 
-Vercel runs use /tmp/innernokyes-demo for temporary SQLite storage. Do not enter customer data. Each instance may have a different copy, and restarts can erase uploads, accounts, sessions, catalog changes and orders. Use a shared hosted database and durable media storage before launch.
+Without DATABASE_URL, Vercel runs use /tmp/innernokyes-demo for temporary SQLite storage. Do not enter customer data. Each instance may have a different copy, and restarts can erase uploads, accounts, sessions, catalog changes and orders. Use a shared hosted database and durable media storage before launch.
 
 ## Homepage editor
 
 In /admin open Homepage editor. Reorder and hide sections, change the moving headline and speed, upload a logo or campaign image, and manage model photos, product selections, pairs, footer links and benefits. Upload one file at a time under 4 MB and click Save homepage. Use transparent PNG or WebP cutouts for the carousel. Associate each model with a featured product. A custom banner cover on a product takes priority over its models. Removing a slide does not delete the original image file.
 
-The Products tab controls individual catalog images, sizes and pricing. Homepage & fees controls the announcement, brand story and shipping charges. The two-item pairs use the current product prices. The newsletter form records demo signups locally and sends no email. On Vercel, all database edits and uploads are temporary.
+The Products tab controls individual catalog images, sizes and pricing. Homepage & fees controls the announcement, brand story and shipping charges. The two-item pairs use the current product prices. The newsletter form records demo signups in the configured database and sends no email.

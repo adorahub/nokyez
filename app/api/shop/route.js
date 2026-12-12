@@ -43,7 +43,11 @@ async function upload(file, old) {
     check(false, "Upload a valid JPG, PNG or WebP image.");
   }
   const id = hash(bytes);
-  db().prepare("INSERT OR IGNORE INTO media VALUES(?,?)").run(id, bytes);
+  await (
+    await db()
+  )
+    .prepare("INSERT INTO @media VALUES(?,?) ON CONFLICT DO NOTHING")
+    .run(id, bytes);
   return "/media/" + id;
 }
 export async function POST(req) {
@@ -56,12 +60,12 @@ export async function POST(req) {
       "Upload smaller files.",
     );
     const f = Object.fromEntries(await req.formData());
-    const d = db(),
+    const d = await db(),
       { token, email } = await session(),
       action = f.action;
     const ok = (data = {}) => Response.json(data);
     if (action === "logout") {
-      d.prepare("DELETE FROM sessions WHERE token=?").run(token);
+      await d.prepare("DELETE FROM @sessions WHERE token=?").run(token);
       (await cookies()).delete("inner_session");
       return ok();
     }
@@ -78,26 +82,25 @@ export async function POST(req) {
           f.password.length <= 256,
         "Use 10–256 characters.",
       );
-      d.prepare("DELETE FROM attempts WHERE expires<?").run(Date.now());
-      const tries = d
+      await d.prepare("DELETE FROM @attempts WHERE expires<?").run(Date.now());
+      const tries = await d
         .prepare(
-          "INSERT INTO attempts VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET n=n+1 RETURNING n",
+          "INSERT INTO @attempts VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET n=attempts.n+1 RETURNING n",
         )
         .get(key, Date.now() + 600000);
       check(tries.n <= 10, "Please try again in ten minutes.");
-      const row = d.prepare("SELECT * FROM accounts WHERE email=?").get(key);
+      const row = await d
+        .prepare("SELECT * FROM @accounts WHERE email=?")
+        .get(key);
       const salt = row?.salt || random();
       const digest = (await promisify(scrypt)(f.password, salt, 64)).toString(
         "hex",
       );
       if (action === "register") {
         check(!row, "This email is already registered.");
-        d.prepare("INSERT INTO accounts VALUES(?,?,?,?)").run(
-          key,
-          str(f.name),
-          salt,
-          digest,
-        );
+        await d
+          .prepare("INSERT INTO @accounts VALUES(?,?,?,?)")
+          .run(key, str(f.name), salt, digest);
       } else {
         const secret = process.env.ADMIN_PASSWORD;
         check(
@@ -112,17 +115,18 @@ export async function POST(req) {
           "Incorrect credentials or account unavailable.",
         );
       }
-      d.prepare("DELETE FROM attempts WHERE key=?").run(key);
-      d.prepare("DELETE FROM sessions WHERE expires<? OR token=?").run(
-        Date.now(),
-        token,
-      );
+      await d.prepare("DELETE FROM @attempts WHERE key=?").run(key);
+      await d
+        .prepare("DELETE FROM @sessions WHERE expires<? OR token=?")
+        .run(Date.now(), token);
       const value = (admin ? "a." : "") + random();
-      d.prepare("INSERT INTO sessions VALUES(?,?,?)").run(
-        hash(admin ? value + ":" + process.env.ADMIN_PASSWORD : value),
-        key,
-        Date.now() + (f.remember === "on" ? 604800000 : 86400000),
-      );
+      await d
+        .prepare("INSERT INTO @sessions VALUES(?,?,?)")
+        .run(
+          hash(admin ? value + ":" + process.env.ADMIN_PASSWORD : value),
+          key,
+          Date.now() + (f.remember === "on" ? 604800000 : 86400000),
+        );
       (await cookies()).set("inner_session", value, {
         httpOnly: true,
         sameSite: "lax",
@@ -132,14 +136,14 @@ export async function POST(req) {
       });
       return ok({ admin });
     }
-    const { products, settings } = catalog();
+    const { products, settings } = await catalog();
     if (action === "order") {
       check(/^[a-f0-9-]{36}$/.test(f.attempt));
       const request = hash(f.attempt);
-      const previous = d
-        .prepare("SELECT orderId FROM payments WHERE request=?")
+      const previous = await d
+        .prepare("SELECT orderid FROM @payments WHERE request=?")
         .get(request);
-      if (previous) return ok({ id: previous.orderId });
+      if (previous) return ok({ id: previous.orderid });
       const bag = JSON.parse(f.bag);
       check(Object.keys(bag).length > 0);
       const remaining = new Map();
@@ -183,12 +187,13 @@ export async function POST(req) {
         total === +f.total,
         "Prices changed. Reload before placing your order.",
       );
-      d.exec("BEGIN IMMEDIATE");
-      try {
+      return await d.transaction(async (tx) => {
         for (const [p, stock] of remaining) {
-          const update = d
+          const update = await tx
             .prepare(
-              "UPDATE items SET data=json_set(data,'$.stock',?) WHERE id=? AND json_extract(data,'$.stock')=? AND json_extract(data,'$.price')=?",
+              tx.pg
+                ? "UPDATE @items SET data=jsonb_set(data::jsonb,'{stock}',to_jsonb(?::int))::text WHERE id=? AND (data::jsonb->>'stock')::int=? AND (data::jsonb->>'price')::numeric=?"
+                : "UPDATE @items SET data=json_set(data,'$.stock',?) WHERE id=? AND json_extract(data,'$.stock')=? AND json_extract(data,'$.price')=?",
             )
             .run(stock, p.id, p.stock, p.price);
           check(update.changes, "Stock changed. Reload the page.");
@@ -201,27 +206,19 @@ export async function POST(req) {
           date: new Date().toISOString(),
           status: "Pending",
         };
-        const id = d
-          .prepare("INSERT INTO orders(email,data) VALUES(?,?)")
-          .run(email || null, JSON.stringify(order)).lastInsertRowid;
-        d.prepare("INSERT INTO payments VALUES(?,?)").run(request, id);
-        d.exec("COMMIT");
+        const { id } = await tx
+          .prepare("INSERT INTO @orders(email,data) VALUES(?,?) RETURNING id")
+          .get(email || null, JSON.stringify(order));
+        await tx.prepare("INSERT INTO @payments VALUES(?,?)").run(request, id);
         return ok({ id });
-      } catch (e) {
-        d.exec("ROLLBACK");
-        throw e;
-      }
+      });
     }
     if (action === "newsletter") {
       const address = str(f.email, 254).toLowerCase();
       check(validEmail(address) && f.consent === "on");
-      d.exec(
-        "CREATE TABLE IF NOT EXISTS newsletter(email TEXT PRIMARY KEY, joined INTEGER)",
-      );
-      d.prepare("INSERT OR IGNORE INTO newsletter VALUES(?,?)").run(
-        address,
-        Date.now(),
-      );
+      await d
+        .prepare("INSERT INTO @newsletter VALUES(?,?) ON CONFLICT DO NOTHING")
+        .run(address, Date.now());
       return ok();
     }
     if (email !== "admin")
@@ -292,9 +289,13 @@ export async function POST(req) {
           pair.product !== pair.extra,
           "Choose different products for each pair.",
         );
-      d.prepare("UPDATE config SET data=json_set(data,'$.home',json(?))").run(
-        JSON.stringify(h),
-      );
+      await d
+        .prepare(
+          d.pg
+            ? "UPDATE @config SET data=jsonb_set(data::jsonb,'{home}',?::jsonb)::text WHERE id=1"
+            : "UPDATE @config SET data=json_set(data,'$.home',json(?))",
+        )
+        .run(JSON.stringify(h));
       return ok();
     }
     if (action === "settings") {
@@ -306,18 +307,22 @@ export async function POST(req) {
         standard: number(f.standard),
         express: number(f.express),
       };
-      d.prepare("UPDATE config SET data=?").run(JSON.stringify(data));
+      await d.prepare("UPDATE @config SET data=?").run(JSON.stringify(data));
     } else if (action === "status") {
       check(
         ["Pending", "Packed", "Shipped", "Delivered", "Cancelled"].includes(
           f.status,
         ),
       );
-      d.prepare(
-        "UPDATE orders SET data=json_set(data,'$.status',?) WHERE id=?",
-      ).run(f.status, number(f.id));
+      await d
+        .prepare(
+          d.pg
+            ? "UPDATE @orders SET data=jsonb_set(data::jsonb,'{status}',to_jsonb(?::text))::text WHERE id=?"
+            : "UPDATE @orders SET data=json_set(data,'$.status',?) WHERE id=?",
+        )
+        .run(f.status, number(f.id));
     } else if (action === "delete") {
-      d.prepare("DELETE FROM items WHERE id=?").run(number(f.id));
+      await d.prepare("DELETE FROM @items WHERE id=?").run(number(f.id));
     } else if (action === "product") {
       const old = products.find((p) => String(p.id) === f.id);
       check(old || !f.id, "Product no longer available.");
@@ -376,8 +381,10 @@ export async function POST(req) {
         position: number(f.position),
       });
       if (old)
-        d.prepare("UPDATE items SET data=? WHERE id=?").run(data, old.id);
-      else d.prepare("INSERT INTO items(data) VALUES(?)").run(data);
+        await d
+          .prepare("UPDATE @items SET data=? WHERE id=?")
+          .run(data, old.id);
+      else await d.prepare("INSERT INTO @items(data) VALUES(?)").run(data);
     } else check(false);
     return ok();
   } catch (e) {

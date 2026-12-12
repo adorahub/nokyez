@@ -6,7 +6,7 @@ import { base, meta } from "../../seo";
 import Detail from "./detail";
 async function lookup(params) {
   const { slug } = await params;
-  return catalog().products.find((p) => p.slug === slug) || notFound();
+  return (await catalog()).products.find((p) => p.slug === slug) || notFound();
 }
 export async function generateMetadata({ params }) {
   const p = await lookup(params);

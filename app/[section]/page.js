@@ -19,16 +19,19 @@ export default async function Page({ params, searchParams }) {
   if (!["admin", "account"].includes(section)) notFound();
   const orders = !email
     ? []
-    : db()
-        .prepare(
-          "SELECT * FROM orders " +
-            (admin ? "" : "WHERE email=? ") +
-            "ORDER BY id DESC",
+    : (
+        await (
+          await db()
         )
-        .all(...(admin ? [] : [email]))
-        .map((r) => ({ id: r.id, ...JSON.parse(r.data) }));
+          .prepare(
+            "SELECT * FROM @orders " +
+              (admin ? "" : "WHERE email=? ") +
+              "ORDER BY id DESC",
+          )
+          .all(...(admin ? [] : [email]))
+      ).map((r) => ({ id: r.id, ...JSON.parse(r.data) }));
   if (section === "admin" && admin)
-    return <Admin {...catalog()} orders={orders} />;
+    return <Admin {...await catalog()} orders={orders} />;
   return (
     <Account
       email={email}
