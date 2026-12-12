@@ -495,3 +495,30 @@ form[data-busy] button {
     margin: 0 auto;
   }
 }
+.team {
+  max-width: 670px;
+  margin: 32px auto;
+  overflow-wrap: anywhere;
+}
+.team form {
+  display: grid;
+  gap: 14px;
+  margin: 18px 0;
+}
+.team details {
+  padding: 16px 0;
+  border-bottom: 1px solid #ddd;
+}
+.team summary {
+  cursor: pointer;
+  line-height: 1.5;
+}
+.team p {
+  max-width: none;
+  margin: 12px 0;
+}
+.team input,
+.team select {
+  font-size: 16px;
+  cursor: auto;
+}

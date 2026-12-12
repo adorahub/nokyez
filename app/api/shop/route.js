@@ -1,3 +1,5 @@
+import { allowed } from "../../permissions";
+import { staffActions, manageStaff, staffLogin, audit } from "../../staff";
 import { defaults, blocks } from "../../home-config";
 import { db, catalog, session, hash } from "../../db";
 import { cookies } from "next/headers";
@@ -61,7 +63,8 @@ export async function POST(req) {
     );
     const f = Object.fromEntries(await req.formData());
     const d = await db(),
-      { token, email } = await session(),
+      actor = await session(),
+      { token, email, role } = actor,
       action = f.action;
     const ok = (data = {}) => Response.json(data);
     if (action === "logout") {
@@ -69,11 +72,17 @@ export async function POST(req) {
       (await cookies()).delete("inner_session");
       return ok();
     }
-    if (["register", "login"].includes(action)) {
+    if (staffActions.includes(action)) {
+      const signOut = await manageStaff(d, actor, f);
+      if (signOut) (await cookies()).delete("inner_session");
+      return ok();
+    }
+    if (["register", "login", "staff-login"].includes(action)) {
       const key = str(f.email, 254).toLowerCase();
-      const admin = key === "admin";
+      const admin = action === "staff-login";
+      const attemptKey = admin ? "staff:" + hash(key) : key;
       check(
-        validEmail(key) || (admin && action === "login"),
+        validEmail(key) || (admin && key === "admin"),
         "Enter a valid email.",
       );
       check(
@@ -87,44 +96,44 @@ export async function POST(req) {
         .prepare(
           "INSERT INTO @attempts VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET n=attempts.n+1 RETURNING n",
         )
-        .get(key, Date.now() + 600000);
+        .get(attemptKey, Date.now() + 600000);
       check(tries.n <= 10, "Please try again in ten minutes.");
-      const row = await d
-        .prepare("SELECT * FROM @accounts WHERE email=?")
-        .get(key);
-      const salt = row?.salt || random();
-      const digest = (await promisify(scrypt)(f.password, salt, 64)).toString(
-        "hex",
-      );
-      if (action === "register") {
-        check(!row, "This email is already registered.");
-        await d
-          .prepare("INSERT INTO @accounts VALUES(?,?,?,?)")
-          .run(key, str(f.name), salt, digest);
+      let principal = key;
+      if (admin) {
+        principal = await staffLogin(d, key, f.password);
+        await audit(d, key, "sign-in", key);
       } else {
-        const secret = process.env.ADMIN_PASSWORD;
-        check(
-          admin
-            ? secret?.length >= 12 &&
-                timingSafeEqual(
-                  Buffer.from(hash(secret)),
-                  Buffer.from(hash(f.password)),
-                )
-            : row &&
-                timingSafeEqual(Buffer.from(row.digest), Buffer.from(digest)),
-          "Incorrect credentials or account unavailable.",
+        const row = await d
+          .prepare("SELECT * FROM @accounts WHERE email=?")
+          .get(key);
+        const salt = row?.salt || random();
+        const digest = (await promisify(scrypt)(f.password, salt, 64)).toString(
+          "hex",
         );
+        if (action === "register") {
+          check(!row, "This email is already registered.");
+          await d
+            .prepare("INSERT INTO @accounts VALUES(?,?,?,?)")
+            .run(key, str(f.name), salt, digest);
+        } else {
+          check(
+            row &&
+              timingSafeEqual(Buffer.from(row.digest), Buffer.from(digest)),
+            "Incorrect credentials or account unavailable.",
+          );
+        }
       }
-      await d.prepare("DELETE FROM @attempts WHERE key=?").run(key);
+      await d.prepare("DELETE FROM @attempts WHERE key=?").run(attemptKey);
       await d
         .prepare("DELETE FROM @sessions WHERE expires<? OR token=?")
         .run(Date.now(), token);
-      const value = (admin ? "a." : "") + random();
+      const bootstrap = principal === "admin";
+      const value = (bootstrap ? "a." : "") + random();
       await d
         .prepare("INSERT INTO @sessions VALUES(?,?,?)")
         .run(
-          hash(admin ? value + ":" + process.env.ADMIN_PASSWORD : value),
-          key,
+          hash(bootstrap ? value + ":" + process.env.ADMIN_PASSWORD : value),
+          principal,
           Date.now() + (f.remember === "on" ? 604800000 : 86400000),
         );
       (await cookies()).set("inner_session", value, {
@@ -208,7 +217,7 @@ export async function POST(req) {
         };
         const { id } = await tx
           .prepare("INSERT INTO @orders(email,data) VALUES(?,?) RETURNING id")
-          .get(email || null, JSON.stringify(order));
+          .get(role ? null : email || null, JSON.stringify(order));
         await tx.prepare("INSERT INTO @payments VALUES(?,?)").run(request, id);
         return ok({ id });
       });
@@ -221,7 +230,7 @@ export async function POST(req) {
         .run(address, Date.now());
       return ok();
     }
-    if (email !== "admin")
+    if (!allowed(role, action))
       return Response.json(
         { error: "Administrator access required." },
         { status: 403 },
@@ -296,6 +305,7 @@ export async function POST(req) {
             : "UPDATE @config SET data=json_set(data,'$.home',json(?))",
         )
         .run(JSON.stringify(h));
+      await audit(d, email, action, "Homepage");
       return ok();
     }
     if (action === "settings") {
@@ -386,6 +396,12 @@ export async function POST(req) {
           .run(data, old.id);
       else await d.prepare("INSERT INTO @items(data) VALUES(?)").run(data);
     } else check(false);
+    await audit(
+      d,
+      email,
+      action,
+      String(f.id || f.name || "Store").slice(0, 120),
+    );
     return ok();
   } catch (e) {
     return Response.json(

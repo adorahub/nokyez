@@ -6,7 +6,9 @@ Next.js demo storefront. Use Node.js 24 with PostgreSQL or local SQLite. Run the
     npm run setup-admin
     npm run dev
 
-Open http://localhost:3000/admin with username **admin** and the generated ADMIN_PASSWORD from .env.local. Keep this file private. The setup command preserves an existing password. To rotate the password, change it to a strong random value of at least 12 characters and restart. Rotation invalidates admin sessions. Customer registration cannot grant admin permissions.
+Open /admin with username **admin** and the initial ADMIN_PASSWORD from .env.local or your deployment secret manager. Enter that password again and choose an owner email and a different password of at least 12 characters. Store your login in a password manager. Owner email recovery is not automated. After verifying owner login, remove ADMIN_PASSWORD from the deployment settings and redeploy. Old deployments should be retired or protected. The original login is disabled as soon as an owner exists.
+
+Use /admin?team=1 for staff accounts, temporary passwords, suspension, permissions and activity. Share temporary credentials privately. Each staff member must change their password at first sign-in. Password and access changes invalidate that staff member’s sessions. Customer accounts are separate.
 
 ## Editing the store
 
@@ -17,7 +19,7 @@ Open http://localhost:3000/admin with username **admin** and the generated ADMIN
 
 ## Hosting and data
 
-Set SITE_URL to your HTTPS origin before npm run build, then run npm start with the same environment. Set ADMIN_PASSWORD via the hosting secret manager. To enable indexing use the real public domain. Check /robots.txt and /sitemap.xml. Metadata and product routes read the current database.
+Set SITE_URL to your HTTPS origin before npm run build, then run npm start with the same environment. Set ADMIN_PASSWORD only for initial owner setup. To enable indexing use the real public domain. Check /robots.txt and /sitemap.xml. Metadata and product routes read the current database.
 
 Set DATABASE_URL as a private server environment variable. For Supabase use the transaction pooler URL with the database password URL-encoded. Keep preview deployments isolated from production. Redeploy and check /api/health for database postgresql and ready true.
 

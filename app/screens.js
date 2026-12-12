@@ -4,6 +4,8 @@ import { toast, flash, useReveal } from "./feedback";
 import { useRef, useContext, useState } from "react";
 import { Context, Cards, money } from "./store";
 import Link from "next/link";
+import Team from "./team";
+import { tabsFor } from "./permissions";
 import Editor from "./editor";
 async function send(e, action, done) {
   e.preventDefault();
@@ -20,6 +22,11 @@ async function send(e, action, done) {
       flash(
         {
           login: "Signed in",
+          "staff-login": "Signed in",
+          "setup-owner":
+            "Owner created. Sign in with your new email and password.",
+          "change-password": "Password changed. Sign in again.",
+          "create-staff": "Staff account created",
           register: "Account created",
           logout: "Signed out",
           delete: "Product deleted",
@@ -352,8 +359,10 @@ export function Account({ email, admin, restricted, orders }) {
               fields.confirmation.focus();
               return;
             }
-            send(e, join ? "register" : "login", (r) =>
-              location.assign(r.admin ? "/admin" : "/account"),
+            send(
+              e,
+              restricted ? "staff-login" : join ? "register" : "login",
+              (r) => location.assign(r.admin ? "/admin" : "/account"),
             );
           }}
         >
@@ -366,7 +375,7 @@ export function Account({ email, admin, restricted, orders }) {
             />
           </div>
           <Credentials
-            label={restricted ? "Admin username" : "Email"}
+            label={restricted ? "Admin email or username" : "Email"}
             name="email"
             type={restricted ? "text" : "email"}
             autoComplete="username"
@@ -415,8 +424,24 @@ export function Account({ email, admin, restricted, orders }) {
     </main>
   );
 }
-export function Admin({ products, settings, orders }) {
-  const [tab, select] = useState("Products"),
+export function Admin({
+  products,
+  settings,
+  orders,
+  email,
+  role,
+  members,
+  events,
+  team,
+}) {
+  const label =
+    role === "owner"
+      ? "Administrators"
+      : role === "bootstrap"
+        ? "Owner setup"
+        : "My password";
+  const tabs = [...tabsFor(role), label];
+  const [tab, select] = useState(team ? label : tabs[0]),
     [edit, set] = useState(null);
   const p = edit || {};
   return (
@@ -427,22 +452,22 @@ export function Admin({ products, settings, orders }) {
       </div>
       <h1>Store management</h1>
       <div className="options">
-        {["Products", "Homepage editor", "Homepage & fees", "Orders"].map(
-          (t) => (
-            <button
-              key={t}
-              aria-pressed={t === tab}
-              onClick={() => {
-                select(t);
-                set(null);
-              }}
-            >
-              {t}
-            </button>
-          ),
-        )}
+        {tabs.map((t) => (
+          <button
+            key={t}
+            aria-pressed={t === tab}
+            onClick={() => {
+              select(t);
+              set(null);
+            }}
+          >
+            {t}
+          </button>
+        ))}
       </div>
-      {tab === "Homepage editor" ? (
+      {tab === label ? (
+        <Team {...{ email, role, members, events, send }} />
+      ) : tab === "Homepage editor" ? (
         <Editor {...{ products, settings, send, reload }} />
       ) : tab === "Orders" ? (
         <Orders orders={orders} admin />

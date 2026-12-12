@@ -16,7 +16,10 @@ const schema = ` CREATE TABLE IF NOT EXISTS @items(id INTEGER PRIMARY KEY AUTOIN
 CREATE TABLE IF NOT EXISTS @payments(request TEXT PRIMARY KEY, orderid INTEGER);
  CREATE TABLE IF NOT EXISTS @orders(id INTEGER PRIMARY KEY AUTOINCREMENT,email TEXT,data TEXT);
  CREATE TABLE IF NOT EXISTS @attempts(key TEXT PRIMARY KEY,n INTEGER,expires BIGINT);
-CREATE TABLE IF NOT EXISTS @newsletter(email TEXT PRIMARY KEY, joined BIGINT);`;
+CREATE TABLE IF NOT EXISTS @newsletter(email TEXT PRIMARY KEY, joined BIGINT);
+CREATE TABLE IF NOT EXISTS @staff(email TEXT PRIMARY KEY,identity_key TEXT UNIQUE NOT NULL,role TEXT NOT NULL,salt TEXT NOT NULL,digest TEXT NOT NULL,disabled INTEGER NOT NULL,must_change INTEGER NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS one_store_owner ON @staff(role) WHERE role='owner';
+CREATE TABLE IF NOT EXISTS @staff_events(actor TEXT,action TEXT,target TEXT,created TEXT);`;
 // SQL is static. @ marks a store table, ? marks a bound value.
 function adapter(client, pg) {
   const qualify = (text) => text.replaceAll("@", pg ? "innernokyes." : "");
@@ -116,12 +119,12 @@ async function connect() {
   const d = adapter(sql, true);
   try {
     const [state] =
-      await sql`SELECT to_regclass('innernokyes.config') as installed`;
+      await sql`SELECT to_regclass('innernokyes.staff_events') as installed`;
     if (!state.installed)
       await sql.begin(async (tx) => {
         await tx`SELECT pg_advisory_xact_lock(738204127)`;
         const [current] =
-          await tx`SELECT to_regclass('innernokyes.config') as installed`;
+          await tx`SELECT to_regclass('innernokyes.staff_events') as installed`;
         if (current.installed) return;
         await tx`CREATE SCHEMA IF NOT EXISTS innernokyes`;
         await tx`REVOKE ALL ON SCHEMA innernokyes FROM PUBLIC`;
@@ -187,5 +190,24 @@ export async function session() {
   const row = await d
     .prepare("SELECT email FROM @sessions WHERE token=? AND expires>?")
     .get(token, Date.now());
+  if (row?.email === "admin") {
+    if (await d.prepare("SELECT email FROM @staff WHERE role='owner'").get())
+      return { token };
+    return { token, email: "admin", role: "bootstrap" };
+  }
+  if (row?.email?.startsWith("staff:") && !row.email.includes("@")) {
+    const member = await d
+      .prepare(
+        "SELECT email,role,must_change FROM @staff WHERE identity_key=? AND disabled=0",
+      )
+      .get(row.email);
+    if (!member) return { token };
+    return {
+      token,
+      email: member.email,
+      identity: row.email,
+      role: member.must_change ? "pending" : member.role,
+    };
+  }
   return { token, email: row?.email };
 }
