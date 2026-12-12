@@ -20,6 +20,21 @@ function Photo({ p }) {
     />
   );
 }
+export function BagItem({ p, size, n }) {
+  return (
+    <div className="line itemline">
+      <img width="76" height="76" src={p.image} alt={p.name} />
+      <span>
+        {p.name}
+        <br />
+        <span>
+          {size} · Qty {n}
+        </span>
+      </span>
+      <b>{money(n * p.price)}</b>
+    </div>
+  );
+}
 export function Cards({ items }) {
   const { close } = useContext(Context);
   return items.map((p) => (
@@ -236,9 +251,7 @@ export default function Store({ children, products, settings }) {
               {lines.map(({ key, n, size, p }) => {
                 return (
                   <div key={key}>
-                    <p>
-                      {p.name} · {size} · {money(p.price * n)}
-                    </p>
+                    <BagItem p={p} size={size} n={n} />
                     <div className="line">
                       <button
                         aria-label="Decrease"

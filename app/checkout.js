@@ -1,7 +1,7 @@
 "use client";
 import { toast } from "./feedback";
 import { useContext, useState, useRef } from "react";
-import { Context, money } from "./store";
+import { BagItem, Context, money } from "./store";
 import Link from "next/link";
 function Field({ title, name = title.toLowerCase(), value, ...props }) {
   return (
@@ -112,17 +112,7 @@ function Summary({ lines, subtotal, fee, edit }) {
         )}
       </div>
       {lines.map(({ key, p, size, n }) => (
-        <div className="line itemline" key={key}>
-          <img width="58" src={p.image} alt="" />
-          <span>
-            {p.name}
-            <br />
-            <span>
-              {size} · Qty {n}
-            </span>
-          </span>
-          <b>{money(n * p.price)}</b>
-        </div>
+        <BagItem key={key} p={p} size={size} n={n} />
       ))}
       <hr />
       <div className="line">
