@@ -1,4 +1,5 @@
 "use client";
+import { toast, useReveal } from "./feedback";
 import { useContext, useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { Context, money } from "./store";
@@ -49,6 +50,7 @@ function Heart({ p }) {
   );
 }
 function Rows({ h }) {
+  const grid = useRef(null);
   const { products, category, change } = useContext(Context);
   const [compare, set] = useState([]),
     [pair, choose] = useState(null);
@@ -65,6 +67,7 @@ function Rows({ h }) {
     : picks.length
       ? picks
       : products;
+  useReveal(grid, category);
   const pairs = h.pairs
     .map((v) => ({
       ...v,
@@ -81,7 +84,7 @@ function Rows({ h }) {
     );
   }
   return (
-    <section className="shelves" id="catalog">
+    <section ref={grid} className="shelves" id="catalog">
       {header(category || h.collection)}
       <div className="shelf">
         {items.map((p) => (
@@ -97,13 +100,18 @@ function Rows({ h }) {
               <button
                 aria-label={"Compare " + p.name}
                 aria-pressed={compare.includes(p.id)}
-                onClick={() =>
+                onClick={() => {
+                  toast(
+                    compare.includes(p.id)
+                      ? "Removed from comparison"
+                      : "Added to comparison",
+                  );
                   set(
                     compare.includes(p.id)
                       ? compare.filter((x) => x !== p.id)
                       : [...compare.slice(-1), p.id],
-                  )
-                }
+                  );
+                }}
               >
                 ⇄
               </button>
@@ -114,7 +122,14 @@ function Rows({ h }) {
       {!items.length && <p>No items in this category.</p>}
       {!!compare.length && (
         <div className="compare">
-          <button onClick={() => set([])}>Clear ×</button>
+          <button
+            onClick={() => {
+              set([]);
+              toast("Comparison cleared");
+            }}
+          >
+            Clear ×
+          </button>
           <h3>
             {compare.length === 1
               ? "Select another product to compare"
@@ -215,6 +230,7 @@ export function Front() {
   const { settings } = useContext(Context),
     h = home(settings);
   const parts = {
+    "Product spotlight": <Spotlight h={h} />,
     Hero: <Hero />,
     "Moving headline": <Tape h={h} />,
     Campaign: (
@@ -267,8 +283,10 @@ export function Bottom({ h, open }) {
       });
       if (!res.ok) throw Error();
       form.reset();
+      toast("Newsletter signup saved");
       message("Demo signup saved. No emails will be sent.");
     } catch {
+      toast("Unable to save. Please retry.", true);
       message("Unable to save. Please retry.");
     }
   }
@@ -318,5 +336,68 @@ export function Bottom({ h, open }) {
         <small>{h.payments}</small>
       </div>
     </footer>
+  );
+}
+function Spotlight({ h }) {
+  const { products } = useContext(Context);
+  const [index, set] = useState(0),
+    [paused, pause] = useState(false);
+  const n = products.length;
+  useEffect(() => {
+    if (
+      n < 2 ||
+      paused ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const timer = setInterval(() => set((i) => (i + 1) % n), 5200);
+    return () => clearInterval(timer);
+  }, [paused, n]);
+  if (!n) return null;
+  const p = products[index % n];
+  return (
+    <section
+      className="focusStage"
+      aria-label={h.spotlightTitle}
+      onMouseEnter={() => pause(true)}
+      onMouseLeave={() => pause(false)}
+      onFocus={() => pause(true)}
+    >
+      <small>
+        {h.spotlightTitle}　/　{String((index % n) + 1).padStart(2, "0")} —{" "}
+        {String(n).padStart(2, "0")}
+      </small>
+      <div className="orbit">
+        {(n > 1 ? [-1, 0, 1] : [0]).map((offset) => {
+          const item = products[(index + n + offset) % n];
+          return (
+            <img
+              key={offset + ":" + item.id}
+              data-side={offset}
+              data-color={item.color}
+              src={item.image}
+              alt={offset ? "" : item.name}
+            />
+          );
+        })}
+        {n > 1 &&
+          [-1, 1].map((d) => (
+            <button
+              key={d}
+              aria-label={d === 1 ? "Next product" : "Previous product"}
+              onClick={() => {
+                pause(true);
+                set((index + n + d) % n);
+              }}
+            >
+              {d === 1 ? "→" : "←"}
+            </button>
+          ))}
+      </div>
+      <h2>{p.name}</h2>
+      <Link href={p.url}>
+        {h.spotlightAction}　·　{money(p.price)}　↗
+      </Link>
+    </section>
   );
 }

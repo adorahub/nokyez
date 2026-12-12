@@ -1,5 +1,7 @@
 "use client";
-import { useContext, useState } from "react";
+import { toast, flash, useReveal } from "./feedback";
+import { home } from "./home-config";
+import { useRef, useContext, useState } from "react";
 import { Context, Cards, money } from "./store";
 import Link from "next/link";
 import Editor from "./editor";
@@ -13,10 +15,23 @@ async function send(e, action, done) {
   try {
     const res = await fetch("/api/shop", { method: "POST", body: data });
     const out = await res.json();
-    if (!res.ok) alert(out.error);
-    else done(out);
+    if (!res.ok) toast(out.error, true);
+    else {
+      flash(
+        {
+          login: "Signed in",
+          register: "Account created",
+          logout: "Signed out",
+          delete: "Product deleted",
+          status: "Order status updated",
+          product: "Product saved",
+          homepage: "Homepage saved",
+        }[action] || "Settings saved",
+      );
+      done(out);
+    }
   } catch {
-    alert("Request failed. Check your connection.");
+    toast("Request failed. Check your connection.", true);
   } finally {
     delete form.dataset.busy;
   }
@@ -78,8 +93,16 @@ export function Search({ initial }) {
     cap(max);
     set("");
   }
+  const grid = useRef(null);
+  useReveal(
+    grid,
+    results
+      .slice(0, limit)
+      .map((p) => p.id)
+      .join(","),
+  );
   return (
-    <main className="shell">
+    <main ref={grid} className="shell">
       <small>Shop / Search</small>
       <h1>Search the collection</h1>
       <input
@@ -262,6 +285,7 @@ function Logout() {
   );
 }
 export function Account({ email, admin, restricted, orders }) {
+  const h = home(useContext(Context).settings);
   const [join, switchMode] = useState(false);
   if (email)
     return (
@@ -281,42 +305,97 @@ export function Account({ email, admin, restricted, orders }) {
       </main>
     );
   return (
-    <main className={"shell auth " + (join ? "join" : "")}>
-      <div className="poster">
-        <small>INNERNOKYES　 /　 MEMBERS</small>
-      </div>
-      <form
-        key={String(join)}
-        onSubmit={(e) =>
-          send(e, join ? "register" : "login", (r) =>
-            location.assign(r.admin ? "/admin" : "/account"),
-          )
-        }
-      >
-        <small>{restricted ? "Store management" : "My account"}</small>
-        <h1>{join ? "Join us" : "Welcome back"}</h1>
-        {join && <Field title="Full name" name="name" autoComplete="name" />}
-        <Field
-          title={restricted ? "Admin username" : "Email"}
-          name="email"
-          type={restricted ? "text" : "email"}
-          autoComplete="username"
-        />
-        <Field
-          title="Password"
-          type="password"
-          minLength={10}
-          placeholder="At least 10 characters"
-          autoComplete={join ? "new-password" : "current-password"}
-        />
-        <button className="cta">{join ? "Create account" : "Sign in"}</button>
-        {!restricted && (
-          <button type="button" onClick={() => switchMode(!join)}>
-            {join ? "Already a member? Sign in" : "New here? Sign up"}
-          </button>
-        )}
+    <main className="membership">
+      <section className={join ? "member joining" : "member"}>
+        <img src={h.logo} alt={h.brand} />
+        <form
+          onSubmit={(e) => {
+            const fields = e.currentTarget.elements;
+            if (join && fields.password.value !== fields.confirmation.value) {
+              e.preventDefault();
+              toast("Passwords do not match", true);
+              fields.confirmation.focus();
+              return;
+            }
+            send(e, join ? "register" : "login", (r) =>
+              location.assign(r.admin ? "/admin" : "/account"),
+            );
+          }}
+        >
+          <div className="ink">
+            {restricted ? (
+              <h1>Admin sign in</h1>
+            ) : (
+              <div className="modes">
+                {["Sign in", "Sign up"].map((label, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    aria-pressed={join === !!i}
+                    onClick={() => switchMode(!!i)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="expand">
+              <label>
+                Full name
+                <input
+                  disabled={!join}
+                  name="name"
+                  autoComplete="name"
+                  required
+                />
+              </label>
+            </div>
+            <label>
+              {restricted ? "Admin username" : "Email"}
+              <input
+                name="email"
+                type={restricted ? "text" : "email"}
+                autoComplete="username"
+                required
+              />
+            </label>
+            <label>
+              Password
+              <input
+                name="password"
+                type="password"
+                placeholder="At least 10 characters"
+                minLength={10}
+                maxLength={256}
+                required
+                autoComplete={join ? "new-password" : "current-password"}
+              />
+            </label>
+            <div className="expand">
+              <label>
+                Confirm password
+                <input
+                  disabled={!join}
+                  required
+                  type="password"
+                  name="confirmation"
+                  autoComplete="new-password"
+                />
+              </label>
+            </div>
+            <button className="enter">
+              {join ? "Create account" : "Sign in"}
+            </button>
+          </div>
+          {!join && (
+            <label className="remember">
+              Remember me
+              <input type="checkbox" name="remember" />
+            </label>
+          )}
+        </form>
         {!restricted && <Link href="/admin">Admin sign in →</Link>}
-      </form>
+      </section>
     </main>
   );
 }

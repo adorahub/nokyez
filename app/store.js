@@ -1,4 +1,5 @@
 "use client";
+import Feedback, { toast } from "./feedback";
 import { createContext, useContext, useState, useEffect, useRef } from "react";
 import { Bottom } from "./front";
 import { home } from "./home-config";
@@ -90,7 +91,7 @@ export default function Store({ children, products, settings }) {
         (used + delta > products.find((p) => String(p.id) === id).stock ||
           quantity > 99)
       ) {
-        alert("Quantity exceeds available stock or the 99 item limit.");
+        toast("Quantity exceeds available stock or the 99 item limit.", true);
         return;
       }
       if (quantity > 0) next[key] = quantity;
@@ -101,12 +102,22 @@ export default function Store({ children, products, settings }) {
       localStorage.innerBag2 = JSON.stringify(next);
     } catch {}
     open("Shopping bag");
+    toast(
+      delta > 0
+        ? Array.isArray(keys)
+          ? "Set added to your bag"
+          : "Added to your bag"
+        : next[keys]
+          ? "Quantity updated"
+          : "Removed from your bag",
+    );
   }
   function toggle(id) {
     const next = wish.includes(id)
       ? wish.filter((x) => x !== id)
       : [...wish, id];
     setWish(next);
+    toast(next.includes(id) ? "Added to wishlist" : "Removed from wishlist");
     try {
       localStorage.innerWish = JSON.stringify(next);
     } catch {}
@@ -136,6 +147,7 @@ export default function Store({ children, products, settings }) {
         change,
       }}
     >
+      <Feedback />
       <div className="bar">
         <span>{h.currency}</span>
         <small>{settings.announcement}</small>
@@ -199,7 +211,12 @@ export default function Store({ children, products, settings }) {
         aria-label={panel}
         onCancel={() => setPanel("")}
         onClick={(e) => {
-          if (e.clientX < dialog.current.getBoundingClientRect().left) close();
+          const { left, right } = dialog.current.getBoundingClientRect();
+          if (
+            e.target === e.currentTarget &&
+            (e.clientX < left || e.clientX > right)
+          )
+            close();
         }}
       >
         <button className="close" aria-label="Close" onClick={close}>
@@ -235,6 +252,12 @@ export default function Store({ children, products, settings }) {
                         onClick={() => change(key, 1)}
                       >
                         +
+                      </button>
+                      <button
+                        style={{ width: "auto" }}
+                        onClick={() => change(key, -n)}
+                      >
+                        Remove
                       </button>
                     </div>
                   </div>

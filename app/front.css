@@ -58,7 +58,7 @@
     animation: none;
   }
   .tape {
-    overflow: auto;
+    overflow: hidden;
   }
 }
 .campaign,
@@ -133,12 +133,9 @@
 }
 .shelf {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: calc((100% - 48px) / 3);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
-  overflow: auto;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: thin;
+
   padding-bottom: 10px;
 }
 .tile {
@@ -379,7 +376,7 @@
     padding-inline: 4vw;
   }
   .shelf {
-    grid-auto-columns: calc(50% - 8px);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
   }
   .shelves > .line {

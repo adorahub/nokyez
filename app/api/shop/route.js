@@ -121,14 +121,14 @@ export async function POST(req) {
       d.prepare("INSERT INTO sessions VALUES(?,?,?)").run(
         hash(admin ? value + ":" + process.env.ADMIN_PASSWORD : value),
         key,
-        Date.now() + 604800000,
+        Date.now() + (f.remember === "on" ? 604800000 : 86400000),
       );
       (await cookies()).set("inner_session", value, {
         httpOnly: true,
         sameSite: "lax",
         secure: origin.startsWith("https:"),
         path: "/",
-        maxAge: 604800,
+        ...(f.remember === "on" ? { maxAge: 604800 } : {}),
       });
       return ok({ admin });
     }

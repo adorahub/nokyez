@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "./feedback";
 import { useContext, useState, useRef } from "react";
 import { Context, money } from "./store";
 import Link from "next/link";
@@ -171,6 +172,7 @@ export function Checkout({ email }) {
     await new Promise((resolve) => setTimeout(resolve, 850));
     if (outcome !== "Success") {
       show(outcome);
+      toast("Demo payment: " + outcome, true);
       return;
     }
     const data = new FormData();
@@ -190,10 +192,12 @@ export function Checkout({ email }) {
       const result = await res.json();
       if (!res.ok) {
         warn(result.error);
+        toast(result.error, true);
         show("error");
         return;
       }
       popup.current.close();
+      toast("Demo order confirmed");
       finish({
         id: result.id,
         subtotal,
@@ -204,6 +208,7 @@ export function Checkout({ email }) {
       clear();
       window.scrollTo(0, 0);
     } catch {
+      toast("Could not confirm the order", true);
       warn("Could not confirm the order. Check your connection and retry.");
       show("error");
     }

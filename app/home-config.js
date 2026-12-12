@@ -1,4 +1,8 @@
 export const fields = {
+  "Product spotlight": {
+    spotlightTitle: "In focus",
+    spotlightAction: "Shop now",
+  },
   "Header & navigation": {
     brand: "INNERNOKYES",
     shop: "Shop",
@@ -65,6 +69,7 @@ export const blocks = [
   "Moving headline",
   "Campaign",
   "Product rows",
+  "Product spotlight",
   "Brand story",
   "Benefits",
 ];
@@ -109,5 +114,8 @@ export const defaults = {
   ].map(([title, copy]) => ({ title, copy })),
 };
 export function home(settings) {
-  return { ...defaults, picks: [], ...settings.home };
+  const h = { ...defaults, picks: [], ...settings.home };
+  if (!h.sections.some((s) => s.name === "Product spotlight"))
+    h.sections = [...h.sections, { name: "Product spotlight", show: true }];
+  return h;
 }

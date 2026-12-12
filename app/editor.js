@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "./feedback";
 import { useState } from "react";
 import { fields, defaults, home } from "./home-config";
 export default function Editor({ products, settings, send, reload }) {
@@ -50,7 +51,7 @@ export default function Editor({ products, settings, send, reload }) {
   }
   async function upload(file, done) {
     if (!file) return;
-    if (file.size > 4000000) return alert("Choose an image under 4 MB.");
+    if (file.size > 4000000) return toast("Choose an image under 4 MB.", true);
     lock(true);
     try {
       const data = new FormData();
@@ -60,8 +61,9 @@ export default function Editor({ products, settings, send, reload }) {
       const result = await res.json();
       if (!result.src) throw Error(result.error);
       done(result.src);
+      toast("Image uploaded. Save to publish.");
     } catch (e) {
-      alert(e.message || "Upload failed.");
+      toast(e.message || "Upload failed.", true);
     } finally {
       lock(false);
     }
