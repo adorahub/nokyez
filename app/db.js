@@ -170,12 +170,13 @@ export const catalog = cache(async function catalog() {
         announcement: "Preview only · Checkout temporarily unavailable",
       },
     };
-  const [rows, config] = await Promise.all([
-    d.prepare("SELECT * FROM @items ORDER BY id").all(),
-    d.prepare("SELECT data FROM @config WHERE id=1").get(),
-  ]);
+  // One round trip for the shared layout, including the empty catalog.
+  const rows = await d.prepare(
+    "SELECT id, data FROM @items UNION ALL SELECT NULL AS id, data FROM @config WHERE id=1 ORDER BY id"
+  ).all();
+  const config = rows.find((row) => row.id === null);
   return {
-    products: rows.map((r) => ({ ...JSON.parse(r.data), id: r.id })),
+    products: rows.filter((row) => row.id !== null).map((r) => ({ ...JSON.parse(r.data), id: r.id })),
     settings: JSON.parse(config.data),
   };
 });
