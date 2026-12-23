@@ -84,7 +84,7 @@ async function seed(d) {
       .prepare("INSERT INTO @items VALUES(?,?)")
       .run(p.id, JSON.stringify(p));
 }
-async function connect(reader = false) {
+async function connect(reader = false, initialize = !reader) {
   const url = process.env.DATABASE_URL?.trim().replace(/^["']|["']$/g, "");
   if (!url) {
     const dir =
@@ -122,6 +122,7 @@ async function connect(reader = false) {
   });
   const d = adapter(sql, true);
   if (reader) d.close = () => sql.end({ timeout: 0 });
+  if (!initialize) return d;
 
   try {
     const [state] =
@@ -166,9 +167,14 @@ export function db() {
     throw Object.assign(Error("Store database unavailable"), { reason });
   }));
 }
-export const catalog = cache(async function catalog() {
-  const d = await db().catch(() => null);
-  if (!d)
+export const catalog = cache(async function catalog(strict = false) {
+  let rows;
+  try {
+    rows=await boundedRead(d=>d.prepare(
+      "SELECT id, data FROM @items UNION ALL SELECT NULL AS id, data FROM @config WHERE id=1 ORDER BY id"
+    ).all(),"nkCatalogReader");
+  } catch(error) {
+    if(strict)throw error;
     return {
       products: starterItems.map((p) => ({ ...p, stock: 0 })),
       settings: {
@@ -176,10 +182,7 @@ export const catalog = cache(async function catalog() {
         announcement: "Preview only · Checkout temporarily unavailable",
       },
     };
-  // One round trip for the shared layout, including the empty catalog.
-  const rows = await d.prepare(
-    "SELECT id, data FROM @items UNION ALL SELECT NULL AS id, data FROM @config WHERE id=1 ORDER BY id"
-  ).all();
+  }
   const config = rows.find((row) => row.id === null);
   return {
     products: rows.filter((row) => row.id !== null).map((r) => ({ ...JSON.parse(r.data), id: r.id })),
@@ -210,10 +213,12 @@ export async function session(source) {
 
 // Isolate time-limited reads from the pool handling checkouts and other writes.
 // Only SELECT operations may be retried. Never retry a mutation.
-export async function adminRead(work) {
+export const adminRead = work => boundedRead(work,"nkReader");
+async function boundedRead(work,key) {
+  let initialize=false;
   if (!process.env.DATABASE_URL?.trim()) return work(await db());
   for (let attempt=0;attempt<2;attempt++){
-    const pool=globalThis.nkReader ??= connect(true);
+    const pool=globalThis[key] ??= connect(true, initialize);
     const started=Date.now();
     let timer, expired=false;
     try {
@@ -225,21 +230,22 @@ export async function adminRead(work) {
         new Promise((_,reject)=>{
           timer=setTimeout(()=>{
             expired=true;
-            reject(Object.assign(Error("Admin read timeout"),{code:"READ_TIMEOUT"}));
+            reject(Object.assign(Error("Database read timeout"),{code:"READ_TIMEOUT"}));
           },4000);
         })
       ]);
       const ms=Date.now()-started;
-      if(ms>1200)console.warn("Slow admin read",{ms,attempt});
+      if(ms>1200)console.warn("Slow database read",{key,ms,attempt});
       return result;
     } catch(error){
       const code=String(error.code||"UNKNOWN");
-      const transient=/^(READ_TIMEOUT|CONNECTION_|ECONN|ETIMEDOUT|EPIPE|57P0|08|57014)/.test(code);
-      if(globalThis.nkReader===pool){
-        globalThis.nkReader=undefined;
+      initialize=code==="42P01" || code==="3F000";
+      const transient=initialize || /^(READ_TIMEOUT|CONNECTION_|ECONN|ETIMEDOUT|EPIPE|57P0|08|57014)/.test(code);
+      if(globalThis[key]===pool){
+        globalThis[key]=undefined;
         pool.then(d=>d.close()).catch(()=>{});
       }
-      console.warn("Admin read failed",{attempt,code,ms:Date.now()-started});
+      console.warn("Database read failed",{key,attempt,code,ms:Date.now()-started});
       if(attempt||!transient)throw error;
     } finally {clearTimeout(timer)}
   }
