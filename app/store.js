@@ -1,4 +1,5 @@
 "use client";
+import { Promotions } from "./promos";
 import Feedback, { toast } from "./feedback";
 import { createContext, useContext, useState, useEffect, useRef } from "react";
 import { Bottom } from "./front";
@@ -175,11 +176,11 @@ export default function Store({ children, products, settings }) {
       }}
     >
       <Feedback />
-      {path!=="/admin" && <><div className="bar">
+      {path!=="/admin" && <><Promotions h={h} slot="Above announcement"/>{h.showBar&&<div className="bar">
         <span>{h.currency}</span>
         <small>{settings.announcement}</small>
         <span>{h.locale}</span>
-      </div>
+      </div>}
       <header>
         <button
           className="mobile"
@@ -189,13 +190,13 @@ export default function Store({ children, products, settings }) {
           ☰
         </button>
         <Link href="/" className="logo">
-          <Image
+          {h.logo?<Image
             src={h.logo}
             alt={h.brand}
             width={1280}
             height={427}
             unoptimized
-          />
+          />:h.brand}
         </Link>
         <nav>
           <button onClick={() => shop()}>{h.shop}</button>
@@ -230,7 +231,7 @@ export default function Store({ children, products, settings }) {
             <path d="M2 20v-2a8 6 0 0116 0v2Z" />
           </svg>
         </Link>
-      </header></>}
+      </header><Promotions h={h} slot="Below navigation"/></>}
       {children}
       {path!=="/admin" && <Bottom h={h} open={open} />}
       <dialog

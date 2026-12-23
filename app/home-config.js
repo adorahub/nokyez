@@ -114,8 +114,39 @@ export const defaults = {
   ].map(([title, copy]) => ({ title, copy })),
 };
 export function home(settings) {
-  const h = { ...defaults, picks: [], ...settings.home };
+  const h = { ...defaults, picks: [], banners:[], showBar:true, modelsOnly:false, ...settings.home };
   if (!h.sections.some((s) => s.name === "Product spotlight"))
     h.sections = [...h.sections, { name: "Product spotlight", show: true }];
   return h;
+}
+
+export const slots = ["Above announcement", "Below navigation", ...blocks.map(k=>"Before "+k), "End of homepage"];
+export const formats = ["Strip","Standard","Large","Original ratio"];
+export const promotion = {
+  title:"", copy:"", image:"", mobile:"", alt:"", link:"", action:"",
+  slot:slots[0], format:"Strip", align:"center", background:"#131313",
+  ink:"#ffffff", shade:0, x:50, y:50, enabled:false, start:"", end:""
+};
+export function moment(time){
+  return Date.parse(time+"+01:00");
+}
+export function phase(b,now){
+  if(!b.enabled)return "Hidden";
+  if(b.end && now>=moment(b.end))return "Ended";
+  if(b.start && now<moment(b.start))return "Scheduled";
+  return "Live";
+}
+export function promoError(b){
+  if(!slots.includes(b.slot)||!formats.includes(b.format)||!["left","center","right"].includes(b.align))return "Invalid layout.";
+  if(![b.x,b.y,b.shade].every(n=>Number.isInteger(n)&&n>=0&&n<=100))return "Invalid image position or shade.";
+  if(![b.background,b.ink].every(c=>/^#[a-f0-9]{6}$/i.test(c)))return "Choose valid colours.";
+  if([b.image,b.mobile].some(src=>src&&!/^\/media\/[a-f0-9]{64}$/.test(src)))return "Upload a valid image.";
+  if(b.link&&!/^\/(?!\/)[a-z0-9_/?#=&.%-]*$/i.test(b.link))return "Use a store link such as /search.";
+  if(b.action.trim()&&!b.link)return "Add a destination for the button.";
+  if(b.mobile&&!b.image)return "Upload a desktop image first.";
+  if(b.enabled&&!b.title.trim()&&!b.copy.trim()&&!b.image)return "Enter a message or upload an image.";
+  if(b.image&&!b.alt.trim()&&!b.title.trim()&&!b.copy.trim())return "Describe your image for screen readers.";
+  for(const t of [b.start,b.end])if(t&&(!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(t)||!Number.isFinite(moment(t))))return "Check the schedule.";
+  if(b.start&&b.end&&moment(b.end)<=moment(b.start))return "End must come after start.";
+  return "";
 }

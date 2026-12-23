@@ -1,0 +1,28 @@
+.nk-click,.nk-click:hover{display:block;text-decoration:none}
+.nk-promo{position:relative;isolation:isolate;display:grid;overflow:hidden;container-type:inline-size;align-items:stretch;min-height:40px;line-height:1.25;overflow-wrap:anywhere}
+.nk-promo>*{grid-area:1/1;min-width:0}
+.nk-promo picture{position:absolute;inset:0}
+.nk-promo picture img{display:block;width:100%;height:100%;object-fit:cover;max-width:none}
+.nk-promo[data-size="Original ratio"] picture{position:static}
+.nk-promo[data-size="Original ratio"] picture img{height:auto}
+.nk-promo i{position:absolute;inset:0;background:black;pointer-events:none}
+.nk-promo[data-size=Standard]{min-height:clamp(210px,25vw,440px)}
+.nk-promo[data-size=Large]{min-height:clamp(340px,42vw,750px)}
+.nk-message{position:relative;align-self:center;padding:4% 6%;display:flex;flex-direction:column;gap:14px;font-size:clamp(15px,1.35cqw,23px);align-items:center;white-space:pre-line}
+.nk-message strong{font-size:clamp(26px,5cqw,88px);letter-spacing:-.045em;line-height:1.05}
+.nk-message b{font-size:14px;border:1px solid;padding:11px 18px;border-radius:3px}
+.nk-promo[data-size=Strip] .nk-message{padding:10px 4%;flex-direction:row;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:13px}
+.nk-promo[data-size=Strip] .nk-message strong{font-size:14px;letter-spacing:0}
+.nk-promo[data-size=Strip] .nk-message b{padding:0;border:0;text-decoration:underline;font-size:13px}
+.nk-promo[data-align=left] .nk-message{align-items:flex-start;justify-content:flex-start}
+.nk-promo[data-align=right] .nk-message{align-items:flex-end;justify-content:flex-end}
+.desk .homeEditor fieldset{min-width:0;border:0;padding:0;margin:0}
+.desk .homeEditor .nk-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0}
+.desk .homeEditor .nk-tools button,.desk .homeEditor .photoField button{padding:8px 12px;border:1px solid #ddd;border-radius:6px}
+.desk .homeEditor .nk-tools button[aria-pressed=true]{background:#171717;color:white}
+.desk .nk-entry{margin:16px 0;padding:14px;border:1px solid #ddd;border-radius:8px}
+.desk .nk-preview{border:1px solid #ddd;margin:0 auto;max-width:100%;overflow:hidden}
+.desk .homeEditor .photoField img{max-height:150px;max-width:100%;object-fit:contain}
+.desk .homeEditor .nk-entry input[type=color]{height:42px;padding:4px}
+.desk .homeEditor .nk-entry input[type=range]{width:100%}
+.desk .homeEditor .nk-save{position:sticky;bottom:8px;z-index:2;box-shadow:0 3px 16px #0002}

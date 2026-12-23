@@ -14,14 +14,14 @@ export default function Hero() {
     .filter((p) => p.featured)
     .sort((a, b) => a.position - b.position);
   const looks = h.models
-    .filter((m) => m.visible)
+    .filter((m) => m.visible && m.src)
     .flatMap((m) => {
-      const p = featured.find((x) => x.id === m.product);
-      if (!p || p.cover) return [];
+      const p = (h.modelsOnly ? products : featured).find((x) => x.id === m.product);
+      if (!p || (p.cover && !h.modelsOnly)) return [];
       const extra = products.find((x) => x.id === m.extra);
       return [{ ...m, items: extra ? [p, extra] : [p] }];
     });
-  for (const p of featured) {
+  for (const p of h.modelsOnly ? [] : featured) {
     if (p.cover || (!h.models.some((m) => m.product === p.id) && p.id > 2))
       looks.splice(Math.min(p.position, looks.length), 0, {
         src: p.cover || p.image,

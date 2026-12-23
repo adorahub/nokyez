@@ -4,6 +4,7 @@ import { useContext, useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { Context, money } from "./store";
 import { home } from "./home-config";
+import { Promotions } from "./promos";
 import Hero from "./runway";
 function Tape({ h }) {
   const ref = useRef(null);
@@ -235,7 +236,7 @@ export function Front() {
     "Moving headline": <Tape h={h} />,
     Campaign: (
       <section className="campaign" style={{ backgroundColor: h.background }}>
-        <img src={h.campaign} alt={h.brand} />
+        {h.campaign&&<img src={h.campaign} alt={h.brand} />}
         <div>
           <small>{h.issue}</small>
           <h2>{h.campaignTitle}</h2>
@@ -267,9 +268,10 @@ export function Front() {
       </section>
     ),
   };
-  return h.sections
-    .filter((s) => s.show)
-    .map((s) => <div key={s.name}>{parts[s.name]}</div>);
+  return <>{h.sections.map(s=><div key={s.name}>
+      <Promotions h={h} slot={"Before "+s.name}/>
+      {s.show&&parts[s.name]}
+    </div>)}<Promotions h={h} slot="End of homepage"/></>;
 }
 export function Bottom({ h, open }) {
   const [note, message] = useState("");
@@ -294,7 +296,7 @@ export function Bottom({ h, open }) {
     <footer className="bottomInfo">
       <div>
         <Link href="/" className="logo">
-          <img src={h.logo} alt={h.brand} />
+          {h.logo?<img src={h.logo} alt={h.brand} />:h.brand}
         </Link>
         <div className="networks">
           {h.socialInstagram && <a href={h.socialInstagram}>Instagram ↗</a>}

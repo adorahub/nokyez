@@ -443,6 +443,7 @@ export function Admin({ info,initial,
       : role === "bootstrap"
         ? "Owner setup"
         : "My password";
+  if(initial==="Banners") initial="Homepage editor";
   const base=tabsFor(role);
   const tabs=[...(managers(role)?["Dashboard","Visitors","Customers"]:[]),...(base.includes("Orders")?["Orders","Delivery"]:[]),...base.filter(t=>t!=="Orders"),label];
   const [tab,select]=useState(team?label:tabs.includes(initial)?initial:tabs[0]);

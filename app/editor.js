@@ -1,4 +1,6 @@
 "use client";
+import BannerEditor from "./banner-editor";
+import {promoError} from "./home-config";
 import { toast } from "./feedback";
 import { useState } from "react";
 import { fields, defaults, home } from "./home-config";
@@ -84,6 +86,7 @@ export default function Editor({ products, settings, send, reload }) {
             }}
           />
         </label>
+        {src && <button type="button" onClick={()=>done("")}>Remove image</button>}
         {reset && (
           <button type="button" onClick={() => done(reset)}>
             Restore original
@@ -97,6 +100,7 @@ export default function Editor({ products, settings, send, reload }) {
       <div className="entry" key={i}>
         {k === "models" &&
           photo("Model image " + (i + 1), v.src, (src) => edit(k, i, { src }))}
+        {k==="models" && !products.some(p=>p.id===v.product && (draft.modelsOnly || (p.featured && !p.cover))) && <p role="status">This model cannot appear with the current product settings. Select an available product and enable Models only.</p>}
         {Object.entries(v).map(([key, val]) => {
           const change = (x) => edit(k, i, { [key]: x });
           if (key === "src") return null;
@@ -151,23 +155,29 @@ export default function Editor({ products, settings, send, reload }) {
     );
   }
   return (
-    <form className="homeEditor" onSubmit={(e) => send(e, "homepage", reload)}>
+    <form className="homeEditor" onSubmit={e=>{
+      e.preventDefault();
+      const invalid=draft.banners.findIndex(b=>promoError(b));
+      if(invalid>=0)return toast("Banner "+(invalid+1)+": "+promoError(draft.banners[invalid]),true);
+      if(busy)return;
+      send(e,"homepage",reload);
+    }}>
       <input type="hidden" name="home" value={JSON.stringify(draft)} />
       <p>
         Upload images individually, then save the homepage. For models use
-        transparent PNG or WebP. Vercel demo changes may reset.
+        transparent PNG or WebP. JPG is also supported. Keep each upload under 4 MB.
       </p>
       <fieldset disabled={busy}>
+        <BannerEditor {...{draft,patch,edit,buttons,photo}}/>
         <details>
           <summary>Section order and visibility</summary>
           {draft.sections.map((v, i) => record("sections", v, i))}
         </details>
         <details>
-          <summary>Carousel models ({draft.models.length})</summary>
-          <p>
-            Choose a featured product for each model. A product cover overrides
-            model photos. Remove the cover in Products to show them again.
-          </p>
+          <summary>Hero images & carousel models ({draft.models.length})</summary>
+          <label><input type="checkbox" checked={draft.modelsOnly} onChange={e=>patch("modelsOnly",e.target.checked)}/> Models only · ignore automatic product slides and covers</label>
+          <p>Choose a product for each uploaded model. Empty images are skipped. With Models only off, use featured products without a cover.</p>
+          {products.filter(p=>p.featured&&p.cover).map(p=><div className="photoField" key={p.id}><img src={p.cover} alt={p.name}/><span>{p.name} · change this cover in Products → Edit</span></div>)}
           {draft.models.map((v, i) => record("models", v, i))}
           <button
             type="button"
@@ -175,8 +185,8 @@ export default function Editor({ products, settings, send, reload }) {
               patch("models", [
                 ...draft.models,
                 {
-                  ...defaults.models[0],
-                  product: products[0]?.id ?? 0,
+                  ...defaults.models[0],src:"",title:"New look",alt:"",
+                  product: products.find(p=>p.featured&&!p.cover)?.id ?? products[0]?.id ?? 0,
                   extra: -1,
                 },
               ])
@@ -305,7 +315,7 @@ export default function Editor({ products, settings, send, reload }) {
           </button>
         </details>
       </fieldset>
-      <button disabled={busy} className="cta">
+      <button disabled={busy} className="cta nk-save">
         {busy ? "Uploading…" : "Save homepage"}
       </button>
     </form>

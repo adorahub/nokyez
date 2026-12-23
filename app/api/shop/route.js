@@ -1,7 +1,7 @@
 import {stages,managers} from "../../operations";
 import { allowed } from "../../permissions";
 import { staffActions, manageStaff, staffLogin, audit } from "../../staff";
-import { defaults, blocks } from "../../home-config";
+import { defaults, blocks, promotion, promoError } from "../../home-config";
 import { db, catalog, session, hash } from "../../db";
 import { cookies } from "next/headers";
 import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
@@ -274,7 +274,11 @@ export async function POST(req) {
         if (typeof value === "string") check(value.length <= 500);
         return value;
       }
-      const h = clean(input, defaults);
+      const h = clean({banners:[],showBar:true,modelsOnly:false,...input}, {...defaults,banners:[promotion],showBar:true,modelsOnly:false});
+      for(const banner of h.banners){
+        const error=promoError(banner);
+        check(!error,error);
+      }
       check(
         h.sections.length === blocks.length &&
           blocks.every((k) => h.sections.some((s) => s.name === k)),
@@ -301,7 +305,7 @@ export async function POST(req) {
           !url || new URL(url).protocol === "https:",
           "Enter a full HTTPS link.",
         );
-      for (const path of [h.logo, h.campaign, ...h.models.map((m) => m.src)])
+      for (const path of [h.logo, h.campaign, ...h.models.map((m) => m.src)].filter(Boolean))
         check(
           /^\/(?:innernokyes\.webp|campaign\.webp|look-[0-5]\.webp|media\/[a-f0-9]{64})$/.test(
             path,
@@ -333,7 +337,10 @@ export async function POST(req) {
         standard: number(f.standard),
         express: number(f.express),
       };
-      await d.prepare("UPDATE @config SET data=?").run(JSON.stringify(data));
+      delete data.home;
+      await d.prepare(d.pg
+        ? "UPDATE @config SET data=(data::jsonb || ?::jsonb)::text WHERE id=1"
+        : "UPDATE @config SET data=json_patch(data,?) WHERE id=1").run(JSON.stringify(data));
     } else if (action === "status") {
       check(stages.includes(f.status));
       const fields=["driver","phone","carrier","eta","weight","volume","cartons","tracking","vehicle","location","notes"];

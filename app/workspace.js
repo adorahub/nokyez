@@ -114,9 +114,9 @@ export function Workspace(props){
  const shipping=["Orders","Delivery"].includes(tab);
  return <main className="desk shell">
  <aside className="rail"><a href="/" title="Storefront"><Icon name="Products"/><strong>INNERNOKYES</strong></a>
- {tabs.map(t=><button key={t} title={t} aria-label={t} aria-pressed={t===tab} onClick={()=>navigate(t)}><Icon name={t}/><span>{t}</span></button>)}
+ {tabs.map(t=><button key={t} title={t==="Homepage editor"?"Banners & images":t} aria-label={t==="Homepage editor"?"Banners & images":t} aria-pressed={t===tab} onClick={()=>navigate(t)}><Icon name={t}/><span>{t==="Homepage editor"?"Banners & images":t}</span></button>)}
  <div className="identity"><button title={email} onClick={()=>navigate(tabs.at(-1))}><Face email={email} src={info.photos[email]}/><span>{email}</span></button>{logout}</div></aside>
  <div className={"board "+(shipping?"shipping":"")}>
- {shipping?<Orders key={tab} {...props}/>:<><h1>{tab}</h1>{tab==="Dashboard"?<Dashboard {...props}/>:tab==="Visitors"?<Visitors {...props}/>:tab==="Customers"?<Customers {...props}/>:children}</>}
+ {shipping?<Orders key={tab} {...props}/>:<><h1>{tab==="Homepage editor"?"Banners & images":tab}</h1>{tab==="Dashboard"?<Dashboard {...props}/>:tab==="Visitors"?<Visitors {...props}/>:tab==="Customers"?<Customers {...props}/>:children}</>}
  </div></main>
 }
