@@ -1,12 +1,13 @@
 import {adminTabs} from "./permissions";
 import {managers,totals,stage} from "./operations";
 
-// One result row regardless of catalog size. Only the last five recipients
+// One result row regardless of catalog size. Only the last five orders
 // and low-stock product names are needed by the dashboard.
 const summarySQL = `
 WITH sales AS (
  SELECT o.id, o.data::jsonb AS v, c.cost
  FROM @orders o LEFT JOIN @order_costs c ON o.id=c.id
+ WHERE o.data::jsonb->'demo'='false'::jsonb
 ), finished AS (
  SELECT * FROM sales WHERE v->>'status' IN ('Delivered','Completed')
 ), stock AS (
@@ -23,7 +24,7 @@ SELECT json_build_object(
    SELECT CASE WHEN v->>'status'='Pending' THEN 'Created' ELSE v->>'status' END AS status,count(*) AS n FROM sales GROUP BY 1
  ) t),
  'latest',(SELECT json_agg(t) FROM (
-   SELECT id,v->'address' AS address,v->>'date' AS date,v->>'status' AS status,v->'total' AS total FROM sales ORDER BY id DESC LIMIT 5
+   SELECT id,v->>'date' AS date,v->>'status' AS status,v->'total' AS total FROM sales ORDER BY id DESC LIMIT 5
  ) t)
 )::text AS summary`;
 
@@ -36,7 +37,11 @@ export async function tabData(d,actor,query){
   const result={initial:tab,email,role,info,products:[],settings:{},orders:[],members:[],events:[]};
   const rows=async(sql,...args)=>(await d.prepare(sql).all(...args)).map(r=>({...r}));
   const indexed=rs=>Object.fromEntries(rs.map(r=>[r.id,r.cost]));
-  const orders=async()=> (await rows("SELECT id,data FROM @orders ORDER BY id DESC")).map(r=>({id:r.id,...JSON.parse(r.data)}));
+  // Pre-flag orders came from simulated checkout too. Only include explicitly live orders.
+  const orders=async()=> (await rows(d.pg
+    ? "SELECT id,data FROM @orders WHERE data::jsonb->'demo'='false'::jsonb ORDER BY id DESC"
+    : "SELECT id,data FROM @orders WHERE json_type(data,'$.demo')='false' ORDER BY id DESC"
+  )).map(r=>({id:r.id,...JSON.parse(r.data)}));
   if(tab==="Dashboard"){
     if(d.pg){
       const s=JSON.parse((await d.prepare(summarySQL).get()).summary);
@@ -50,12 +55,12 @@ export async function tabData(d,actor,query){
       info.summary=totals(all,indexed(await rows("SELECT * FROM @order_costs")),items);
       info.counts={};
       for(const o of all)info.counts[stage(o)]=(info.counts[stage(o)]||0)+1;
-      result.orders=all.slice(0,5);
+      result.orders=all.slice(0,5).map(({id,status,date,total})=>({id,status,date,total}));
       result.products=items.filter(p=>p.stock<=5);
     }
   }else if(tab==="Visitors"){
     const since=new Date(Date.now()-29*86400000).toISOString().slice(0,10);
-    info.traffic=(await rows("SELECT day,city,country,count(*) AS people,sum(views) AS views FROM @traffic WHERE day>=? GROUP BY day,city,country ORDER BY day DESC",since)).map(r=>({...r,people:Number(r.people),views:Number(r.views)}));
+    info.traffic=(await rows("SELECT day,count(*) AS people,sum(views) AS views FROM @traffic WHERE day>=? GROUP BY day ORDER BY day DESC",since)).map(r=>({...r,people:Number(r.people),views:Number(r.views)}));
   }else if(tab==="Customers"){
     [info.customers,result.orders]=await Promise.all([rows("SELECT name,email FROM @accounts ORDER BY name"),orders()]);
   }else if(tab==="Orders"||tab==="Delivery"){

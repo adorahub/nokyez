@@ -164,7 +164,6 @@ export async function POST(req) {
       const bag = JSON.parse(f.bag);
       check(Object.keys(bag).length > 0);
       const remaining = new Map();
-      const quantities=new Map();
       const lines = Object.entries(bag).map(([key, n]) => {
         const [id, size] = key.split("|");
         const p = products.find((x) => String(x.id) === id);
@@ -175,7 +174,6 @@ export async function POST(req) {
         const left = (remaining.get(p) ?? p.stock) - n;
         check(left >= 0, "Not enough stock. Reduce your quantity.");
         remaining.set(p, left);
-        quantities.set(p.id,p.stock-left);
         return { name: p.name, size, n, price: p.price };
       });
       const address = {};
@@ -207,16 +205,7 @@ export async function POST(req) {
         "Prices changed. Reload before placing your order.",
       );
       return await d.transaction(async (tx) => {
-        for (const [p, stock] of remaining) {
-          const update = await tx
-            .prepare(
-              tx.pg
-                ? "UPDATE @items SET data=jsonb_set(data::jsonb,'{stock}',to_jsonb(?::int))::text WHERE id=? AND (data::jsonb->>'stock')::int=? AND (data::jsonb->>'price')::numeric=?"
-                : "UPDATE @items SET data=json_set(data,'$.stock',?) WHERE id=? AND json_extract(data,'$.stock')=? AND json_extract(data,'$.price')=?",
-            )
-            .run(stock, p.id, p.stock, p.price);
-          check(update.changes, "Stock changed. Reload the page.");
-        }
+        // Simulated checkouts issue a receipt without consuming real inventory.
         const order = {
           demo:true,
           lines,
@@ -229,11 +218,6 @@ export async function POST(req) {
         const { id } = await tx
           .prepare("INSERT INTO @orders(email,data) VALUES(?,?) RETURNING id")
           .get(role ? null : email || null, JSON.stringify(order));
-        const costs=new Map((await tx.prepare("SELECT * FROM @unit_costs").all()).map(r=>[r.id,r.cost]));
-        if([...quantities.keys()].every(k=>costs.get(k)!=null)){
-          const cost=[...quantities].reduce((sum,[k,n])=>sum+n*costs.get(k),0);
-          await tx.prepare("INSERT INTO @order_costs VALUES(?,?)").run(id,cost);
-        }
         await tx.prepare("INSERT INTO @payments VALUES(?,?)").run(request, id);
         return ok({ id });
       });
@@ -350,6 +334,7 @@ export async function POST(req) {
       const row=await d.prepare("SELECT data FROM @orders WHERE id=?").get(id);
       check(row,"Order unavailable.");
       const order=JSON.parse(row.data);
+      check(order.demo===false,"Order unavailable.");
       check((f.version||"")===(order.updated||""),"Order changed. Refresh before editing.");
       order.status=f.status;
       order.shipment=shipment;

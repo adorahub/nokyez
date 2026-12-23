@@ -380,7 +380,7 @@ export function Account({ email, admin, restricted, orders }) {
             />
           </div>
           <Credentials
-            label={restricted ? "Admin email or username" : "Email"}
+            label={restricted ? "Admin email" : "Email"}
             name="email"
             type={restricted ? "text" : "email"}
             autoComplete="username"
@@ -463,8 +463,6 @@ export function Admin({ info,initial,
         <Team {...{ email, role, members, events, send }} />
       ) : tab === "Homepage editor" ? (
         <Editor {...{ products, settings, send, reload }} />
-      ) : tab === "Orders" ? (
-        <Orders orders={orders} admin />
       ) : tab === "Homepage & fees" ? (
         <form onSubmit={(e) => send(e, "settings", reload)}>
           <Field

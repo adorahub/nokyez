@@ -33,29 +33,30 @@ function Dashboard({orders,products,info,navigate}){
  const total=Object.values(info.counts).reduce((a,b)=>a+b,0);
  const low=products.filter(p=>p.stock<=5);
  return <><Stats values={{"Units sold":t.units,"Units remaining":t.left,"Product sales":money(t.sales),"Gross profit":t.profit==null?"Unknown":money(t.profit)}}/>
- <p>Demo orders only · Delivered and completed items, excluding shipping. Gross profit deducts recorded unit costs. {t.missing>0&&t.missing+" orders have missing costs."}</p>
+ <p>Sales include delivered and completed items, excluding shipping. Gross profit deducts recorded unit costs. {t.missing>0&&t.missing+" orders have missing costs."}</p>
  <div className="twoup"><div className="panel"><h2>Order progress</h2>
  {stages.map(s=>[s,info.counts[s]||0]).filter(x=>x[1]).map(([s,n])=><div key={s}>{s} · {n}<progress value={n} max={total}/></div>)}
  {!orders.length&&<p>New orders will appear here.</p>}<button className="ink" onClick={()=>navigate("Orders")}>View orders →</button></div>
  <div className="panel"><h2>Stock alerts · {low.length}</h2>{low.map(p=><p key={p.id}>{p.name} · {p.stock} left</p>)}{!low.length&&<p>No products at or below five units.</p>}<button className="ink" onClick={()=>navigate("Products")}>Manage products →</button></div></div>
- <h2>Latest orders</h2>{orders.slice(0,5).map(o=><div className="strip" key={o.id}><b>{ident(o)}</b><span>{person(o.address)}</span>{date(o.date)}<Badge o={o}/>{money(o.total)}</div>)}</>
+ <h2>Latest orders</h2>{orders.slice(0,5).map(o=><div className="strip" key={o.id}><b>{ident(o)}</b>{date(o.date)}<Badge o={o}/>{money(o.total)}</div>)}</>
 }
 function Visitors({info}){
  const [days,set]=useState(7);
  const cutoff=new Date(Date.now()-(days-1)*86400000).toISOString().slice(0,10);
  const traffic=info.traffic.filter(r=>r.day>=cutoff);
- const groups=new Map(),daily=new Map();
+ const daily=new Map();
  let views=0,people=0;
  for(const r of traffic){
-  const place=r.city+", "+r.country;
-  groups.set(place,(groups.get(place)||0)+r.people);
   daily.set(r.day,(daily.get(r.day)||0)+r.people);
   views+=r.views;people+=r.people;
  }
  return <><div className="filters">{[1,7,30].map(n=><button key={n} aria-pressed={n===days} onClick={()=>set(n)}>{n===1?"Today":n+" days"}</button>)}</div>
- <Stats values={{"Daily visitors summed":people,"Page views":views,"Locations":groups.size}}/>
- <p>One browser per UTC day. Repeat visits on different days count again. City and country are approximate. Private browsers, tracking preferences and automated traffic affect these figures.</p>
- <div className="twoup">{[[groups,"Locations"],[daily,"Daily visitors"]].map(([m,title])=><div key={title} className="panel"><h2>{title}</h2>{!m.size&&"Waiting for storefront visits."}{[...m].sort((a,b)=>m===groups?b[1]-a[1]:b[0].localeCompare(a[0])).map(([k,n])=><div key={k}>{k} · {n}<progress max={people} value={n}/></div>)}</div>)}</div></>
+ <Stats values={{"Daily visitors summed":people,"Page views":views}}/>
+ <p>One browser per UTC day. Repeat visits on different days count again. Private browsers, tracking preferences and automated traffic affect these figures.</p>
+ <div className="panel"><h2>Daily visitors</h2>
+ {!daily.size&&"Waiting for storefront visits."}
+ {[...daily].map(([day,n])=><div key={day}>{day} · {n}<progress max={people} value={n}/></div>)}
+ </div></>
 }
 function Customers({orders,info}){
  const [query,set]=useState("");
@@ -87,7 +88,7 @@ function Shipment({o,close,send,reload}){
  {map&&<><iframe title="Delivery address on Google Maps" referrerPolicy="no-referrer" src={"https://maps.google.com/maps?q="+destination+"&output=embed"}/><a target="_blank" rel="noreferrer" href={"https://www.google.com/maps/search/?api=1&query="+destination}>Open Google Maps ↗</a></>}
  <div className="panel"><div className="cap"><b>Package details</b><span>{o.lines.reduce((n,l)=>n+Number(l.n),0)} units</span></div>
  {o.lines.map((l,k)=><p key={k}>{l.n} × {l.name} / {l.size} · {money(l.price*l.n)}</p>)}
- <small>{a.delivery} delivery · {money(o.fee)}</small><b>Demo total · {money(o.total)}</b></div>
+ <small>{a.delivery} delivery · {money(o.fee)}</small><b>Order total · {money(o.total)}</b></div>
  <form className="panel" onSubmit={e=>send(e,"status",reload)}>
  <input name="version" type="hidden" value={o.updated||""}/><input name="id" type="hidden" value={o.id}/>
  <h3>Update shipment</h3>
@@ -116,7 +117,7 @@ export function Workspace(props){
  return <main className="desk shell">
  <aside className="rail"><a href="/" title="Storefront"><Icon name="Products"/><strong>INNERNOKYES</strong></a>
  {tabs.map(t=><button key={t} title={t==="Homepage editor"?"Banners & images":t} aria-label={t==="Homepage editor"?"Banners & images":t} aria-pressed={t===tab} onClick={()=>navigate(t)}><Icon name={t}/><span>{t==="Homepage editor"?"Banners & images":t}</span></button>)}
- <div className="identity"><button title={email} onClick={()=>navigate(tabs.at(-1))}><Face email={email} src={info.photos[email]}/><span>{email}</span></button>{logout}</div></aside>
+ <div className="identity"><button title="My profile" onClick={()=>navigate(tabs.at(-1))}>{info.photos[email]?<Face email={email} src={info.photos[email]}/>:<Icon name="Customers"/>}<span>My profile</span></button>{logout}</div></aside>
  <div className={"board "+(shipping?"shipping":"")}>
  {props.pending?<p role="status">Opening section…</p>:shipping?<Orders key={tab} {...props}/>:<><h1>{tab==="Homepage editor"?"Banners & images":tab}</h1>{tab==="Dashboard"?<Dashboard {...props}/>:tab==="Visitors"?<Visitors {...props}/>:tab==="Customers"?<Customers {...props}/>:children}</>}
  </div></main>
