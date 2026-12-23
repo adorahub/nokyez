@@ -23,7 +23,19 @@ CREATE TABLE IF NOT EXISTS @payments(request TEXT PRIMARY KEY, orderid INTEGER);
 CREATE TABLE IF NOT EXISTS @newsletter(email TEXT PRIMARY KEY, joined BIGINT);
 CREATE TABLE IF NOT EXISTS @staff(email TEXT PRIMARY KEY,identity_key TEXT UNIQUE NOT NULL,role TEXT NOT NULL,salt TEXT NOT NULL,digest TEXT NOT NULL,disabled INTEGER NOT NULL,must_change INTEGER NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS one_store_owner ON @staff(role) WHERE role='owner';
-CREATE TABLE IF NOT EXISTS @staff_events(actor TEXT,action TEXT,target TEXT,created TEXT);`;
+CREATE TABLE IF NOT EXISTS @staff_events(actor TEXT,action TEXT,target TEXT,created TEXT);
+CREATE TABLE IF NOT EXISTS @order_inbox (
+ order_id INTEGER PRIMARY KEY REFERENCES @orders(id),
+ request_key TEXT UNIQUE NOT NULL,
+ created BIGINT NOT NULL,
+ email_state TEXT NOT NULL DEFAULT 'queued',
+ retry_after BIGINT NOT NULL DEFAULT 0,
+ attempts INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS @order_reads (
+ staff_key TEXT NOT NULL, order_id INTEGER NOT NULL REFERENCES @order_inbox(order_id),
+ PRIMARY KEY(staff_key,order_id)
+);`;
 // SQL is static. @ marks a store table, ? marks a bound value.
 function adapter(client, pg) {
   const qualify = (text) => text.replaceAll("@", pg ? "innernokyes." : "");
@@ -126,12 +138,12 @@ async function connect(reader = false, initialize = !reader) {
 
   try {
     const [state] =
-      await sql`SELECT to_regclass('innernokyes.traffic') as installed`;
+      await sql`SELECT to_regclass('innernokyes.order_reads') as installed`;
     if (!state.installed)
       await sql.begin(async (tx) => {
         await tx`SELECT pg_advisory_xact_lock(738204127)`;
         const [current] =
-          await tx`SELECT to_regclass('innernokyes.traffic') as installed`;
+          await tx`SELECT to_regclass('innernokyes.order_reads') as installed`;
         if (current.installed) return;
         await tx`CREATE SCHEMA IF NOT EXISTS innernokyes`;
         await tx`REVOKE ALL ON SCHEMA innernokyes FROM PUBLIC`;

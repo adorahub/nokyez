@@ -20,7 +20,7 @@ export default async function Page({ params, searchParams }) {
     const query=await searchParams;
     if(!(await cookies()).get("inner_session")?.value)
       return <Account orders={[]} restricted/>;
-    return <Suspense key={JSON.stringify([query.view,query.team])} fallback={<main className="shell" role="status">Opening admin…</main>}>
+    return <Suspense key={JSON.stringify([query.view,query.team,query.order])} fallback={<main className="shell" role="status">Opening admin…</main>}>
       <PrivateAdmin query={query}/>
     </Suspense>;
   }
@@ -31,7 +31,7 @@ export default async function Page({ params, searchParams }) {
     const data=JSON.parse(r.data);
     delete data.shipment;
     return {id:r.id,...data};
-  });
+  }).filter(o=>o.demo===false);
   return <Account email={email} orders={orders} admin={!!role} restricted={false}/>;
 }
 
@@ -43,7 +43,7 @@ async function PrivateAdmin({query}){
       return tabData(d,actor,query);
     });
     if(!data.role)return <Account email={data.email} orders={[]} restricted/>;
-    return <Admin key={data.initial} {...data}/>;
+    return <Admin key={data.initial+":"+data.info.orderId} {...data}/>;
   }catch{
     return <main className="shell" role="alert">
       <h1>Admin temporarily unavailable</h1>

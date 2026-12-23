@@ -64,3 +64,17 @@
 @media(max-width:1200px){.shell.desk{grid-template-columns:64px minmax(0,1fr)}.rail span,.rail strong{display:none}.rail>a,.rail button{justify-content:center;padding-inline:4px}.rail form button{font-size:11px}}
 @media(max-width:979px){.dispatch.split{display:block}.shipment{scroll-margin-top:75px}.desk .rail{z-index:3}.desk .parcel{padding:12px}}
 @media(max-width:700px){.shell.desk{display:block}.desk .rail{height:auto;flex-direction:row;padding:4px;align-items:center;border-bottom:1px solid var(--edge)}.rail>a,.rail button{width:auto;flex:none;margin:0;padding:8px;gap:3px;flex-direction:column;white-space:nowrap;font-size:11px}.rail button[aria-pressed=true]{box-shadow:inset 0 -3px black}.rail span{display:block}.identity span{display:none}.rail .identity{display:flex;align-items:center;flex:none}.desk .board:not(.shipping),.manifest,.shipment{padding:14px}.desk .twoup,.split .parcels{grid-template-columns:1fr}.desk .parcel .fleet{max-width:150px}.desk h1{font-size:27px}.desk .manage{display:flex;flex-wrap:wrap;gap:12px}.metrics{grid-template-columns:1fr 1fr}.desk .metrics .panel{padding:12px}.desk .cap input{font-size:12px}.desk .shipment form .twoup{grid-template-columns:1fr 1fr}}
+.desk .stamp[data-i="10"]{background:#ffe5a3}
+.desk .stamp[data-i="11"]{background:#ffcfc7}
+.desk .rejectNk{padding:10px 12px;border:1px solid #bc3737;color:#9c2222;border-radius:5px}
+.orderbell{position:relative}
+.orderbell b{background:#ba251c;color:white;border-radius:14px;padding:2px 6px;font-size:11px}
+.inboxNk{position:fixed;inset:12px 12px auto auto;margin:0;padding:22px;width:min(430px,94vw);height:auto;max-height:90dvh;overflow:auto;border:1px solid #ddd;background:white;color:#151515;border-radius:14px;box-shadow:0 12px 60px #15151529;font:14px/1.5 Outfit,Arial,sans-serif}
+.inboxNk::backdrop{background:#14141442}
+.inboxNk>div{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.inboxNk>div:first-child{font-size:20px}
+.inboxNk button{text-transform:none;font-weight:500;padding:7px 3px}
+.inboxNk .nkNotice{padding:15px 10px;text-align:left;display:block;width:100%;border-top:1px solid #eee}
+.inboxNk .nkNotice[data-read=false]{background:#fffaeb}
+.inboxNk small{display:block;text-transform:none;letter-spacing:0;color:#555;font-size:12px}
+@media(max-width:1200px){.orderbell b{position:absolute;right:2px;top:0}}

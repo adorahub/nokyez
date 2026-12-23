@@ -243,14 +243,14 @@ export { Checkout } from "./checkout";
 function Orders({ orders, admin }) {
   return (
     <>
-      <h3>Demo orders ({orders.length})</h3>
+      <h3>Your orders ({orders.length})</h3>
       {orders.map(({ id, status, lines, address: a, total, date }) => (
         <details key={id}>
           <summary>
             #{id}　{status}　{money(total)}
           </summary>
           <p>
-            {date.slice(0, 10)} · {a.delivery} · {a.payment}
+            {date.slice(0, 10)} · {a.delivery} delivery · {a.payment||"No online payment collected"}
           </p>
           {lines.map((l, i) => (
             <p key={i}>

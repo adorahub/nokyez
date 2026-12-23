@@ -1,3 +1,6 @@
+import {after} from "next/server";
+import {submitOrder,changeOrder,requestKey} from "../../order-service";
+import {deliverAlert,readyForMail} from "../../order-mail";
 import {stages,managers} from "../../operations";
 import { allowed } from "../../permissions";
 import { staffActions, manageStaff, staffLogin, audit } from "../../staff";
@@ -153,74 +156,32 @@ export async function POST(req) {
       });
       return ok({ admin });
     }
-    if (action === "order") {
-      const { products, settings } = await catalog(true);
-      check(/^[a-f0-9-]{36}$/.test(f.attempt));
-      const request = hash(f.attempt);
-      const previous = await d
-        .prepare("SELECT orderid FROM @payments WHERE request=?")
-        .get(request);
-      if (previous) return ok({ id: previous.orderid });
-      const bag = JSON.parse(f.bag);
-      check(Object.keys(bag).length > 0);
-      const remaining = new Map();
-      const lines = Object.entries(bag).map(([key, n]) => {
-        const [id, size] = key.split("|");
-        const p = products.find((x) => String(x.id) === id);
-        check(
-          p && p.sizes.includes(size) && number(n, 99) > 0,
-          "Please check your bag.",
-        );
-        const left = (remaining.get(p) ?? p.stock) - n;
-        check(left >= 0, "Not enough stock. Reduce your quantity.");
-        remaining.set(p, left);
-        return { name: p.name, size, n, price: p.price };
-      });
-      const address = {};
-      for (const field of [
-        "email",
-        "phone",
-        "street",
-        "billing",
-        "payment",
-        "delivery",
-      ])
-        address[field] = str(f[field], 300);
-      check(
-        /^\+?[0-9 ()-]+$/.test(address.phone) &&
-          /^\d{7,15}$/.test(address.phone.replace(/\D/g, "")),
-        "Enter a valid phone number.",
-      );
-      for (const field of ["first", "last", "city", "state", "postal"])
-        if (f[field]) address[field] = str(f[field], 300);
-      check(
-        validEmail(address.email) &&
-          ["standard", "express"].includes(address.delivery) &&
-          ["Card", "Bank transfer", "USSD"].includes(address.payment),
-      );
-      const fee = settings[address.delivery];
-      const total = lines.reduce((sum, l) => sum + l.price * l.n, fee);
-      check(
-        total === +f.total,
-        "Prices changed. Reload before placing your order.",
-      );
-      return await d.transaction(async (tx) => {
-        // Simulated checkouts issue a receipt without consuming real inventory.
-        const order = {
-          demo:true,
-          lines,
-          address,
-          total,
-          fee,
-          date: new Date().toISOString(),
-          status: "Pending",
-        };
-        const { id } = await tx
-          .prepare("INSERT INTO @orders(email,data) VALUES(?,?) RETURNING id")
-          .get(role ? null : email || null, JSON.stringify(order));
-        await tx.prepare("INSERT INTO @payments VALUES(?,?)").run(request, id);
-        return ok({ id });
-      });
+    if(action==="submit-order"){
+      const result=await submitOrder(d,f,role?null:email||null,catalog,req.headers.get("x-vercel-forwarded-for"));
+      if(result.created&&readyForMail())after(()=>deliverAlert(d,result.id));
+      return ok({id:result.id});
+    }
+    if(action==="track-request"){
+      const row=await d.prepare("SELECT o.id,o.data FROM @order_inbox i JOIN @orders o ON o.id=i.order_id WHERE i.request_key=?").get(requestKey(f.attempt));
+      check(row,"Order request not found.");
+      const {status,total,date}=JSON.parse(row.data);
+      return ok({id:row.id,status,total,date});
+    }
+    if(["inbox","read-order","send-alerts"].includes(action)){
+      check(allowed(role,"status")&&actor.identity,"Access denied.");
+      if(action==="read-order"){
+        await d.prepare("INSERT INTO @order_reads(staff_key,order_id) SELECT ?,order_id FROM @order_inbox WHERE order_id"+(f.single?"=":"<=")+"? ON CONFLICT DO NOTHING").run(actor.identity,number(f.single||f.through));
+        return ok();
+      }
+      if(action==="send-alerts"){
+        check(role==="owner"&&readyForMail());
+        const queued=await d.prepare("SELECT order_id FROM @order_inbox WHERE email_state!='sent' AND retry_after<=? ORDER BY order_id DESC LIMIT 5").all(Date.now());
+        await Promise.all(queued.map(r=>deliverAlert(d,r.order_id)));
+        return ok();
+      }
+      const rows=await d.prepare("SELECT i.order_id,i.created,i.email_state,r.order_id AS seen, o.data FROM @order_inbox i JOIN @orders o ON o.id=i.order_id LEFT JOIN @order_reads r ON r.order_id=i.order_id AND r.staff_key=? ORDER BY i.order_id DESC LIMIT 25").all(actor.identity);
+      const counts=await d.prepare("SELECT count(*) AS n FROM @order_inbox i WHERE NOT EXISTS (SELECT 1 FROM @order_reads r WHERE r.order_id=i.order_id AND r.staff_key=?)").get(actor.identity);
+      return ok({unread:Number(counts.n),configured:readyForMail(),items:rows.map(r=>({id:r.order_id,date:Number(r.created),status:JSON.parse(r.data).status,read:!!r.seen,mail:r.email_state}))});
     }
     if (action === "newsletter") {
       const address = str(f.email, 254).toLowerCase();
@@ -325,22 +286,16 @@ export async function POST(req) {
         : "UPDATE @config SET data=json_patch(data,?) WHERE id=1").run(JSON.stringify(data));
     } else if (action === "status") {
       check(stages.includes(f.status));
+      let shipment=null;
+      if(!["Approved","Declined"].includes(f.status)||f.vehicle){
       const fields=["driver","phone","carrier","eta","weight","volume","cartons","tracking","vehicle","location","notes"];
-      const shipment=Object.fromEntries(fields.map(key=>[key,f[key]?str(f[key],200):""]));
+      shipment=Object.fromEntries(fields.map(key=>[key,f[key]?str(f[key],200):""]));
       check(["Bike","Truck"].includes(shipment.vehicle));
       for(const key of ["weight","volume","cartons"]) if(shipment[key])check(Number.isFinite(+shipment[key])&&+shipment[key]>=0&&(key!=="cartons"||Number.isSafeInteger(+shipment[key])));
       if(shipment.eta)check(/^\d{4}-\d{2}-\d{2}$/.test(shipment.eta)&&Number.isFinite(Date.parse(shipment.eta)));
-      const id=number(f.id);
-      const row=await d.prepare("SELECT data FROM @orders WHERE id=?").get(id);
-      check(row,"Order unavailable.");
-      const order=JSON.parse(row.data);
-      check(order.demo===false,"Order unavailable.");
-      check((f.version||"")===(order.updated||""),"Order changed. Refresh before editing.");
-      order.status=f.status;
-      order.shipment=shipment;
-      order.updated=new Date().toISOString();
-      const saved=await d.prepare("UPDATE @orders SET data=? WHERE id=? AND data=?").run(JSON.stringify(order),id,row.data);
-      check(saved.changes,"Order changed. Refresh before editing.");
+      }
+      await changeOrder(d,number(f.id),f.status,f.version||"",shipment,email);
+      return ok();
     } else if (action === "delete") {
       await d.transaction(async tx=>{
         await tx.prepare("DELETE FROM @unit_costs WHERE id=?").run(number(f.id));

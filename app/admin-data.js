@@ -9,7 +9,7 @@ WITH sales AS (
  FROM @orders o LEFT JOIN @order_costs c ON o.id=c.id
  WHERE o.data::jsonb->'demo'='false'::jsonb
 ), finished AS (
- SELECT * FROM sales WHERE v->>'status' IN ('Delivered','Completed')
+ SELECT * FROM sales WHERE v->>'status' IN ('Delivered','Completed') AND v->>'paymentStatus'='Paid'
 ), stock AS (
  SELECT id,data::jsonb->>'name' AS name,(data::jsonb->>'stock')::bigint AS stock FROM @items
 )
@@ -33,7 +33,7 @@ export async function tabData(d,actor,query){
   const tabs=adminTabs(role);
   const requested=query.view==="Banners"?"Homepage editor":query.view;
   const tab=query.team==="1"?tabs.at(-1):tabs.includes(requested)?requested:tabs[0];
-  const info={photos:photo?{[email]:photo}:{},customers:[],traffic:[],costs:{}};
+  const info={orderId:Number(query.order)||null,photos:photo?{[email]:photo}:{},customers:[],traffic:[],costs:{}};
   const result={initial:tab,email,role,info,products:[],settings:{},orders:[],members:[],events:[]};
   const rows=async(sql,...args)=>(await d.prepare(sql).all(...args)).map(r=>({...r}));
   const indexed=rs=>Object.fromEntries(rs.map(r=>[r.id,r.cost]));
