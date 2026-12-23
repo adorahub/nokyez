@@ -1,4 +1,3 @@
 {
-  "regions": ["fra1"],
-  "git": {"deploymentEnabled":{"migration/supabase-backend":false}}
+  "regions": ["fra1"]
 }
