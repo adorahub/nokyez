@@ -29,12 +29,13 @@ const date=v=>v?new Date(v).toLocaleDateString("en-GB",{timeZone:"UTC",day:"nume
 const closed=o=>["Completed","Cancelled"].includes(stage(o));
 function Badge({o}){return <span className="stamp" data-i={stages.indexOf(stage(o))}>{stage(o)}</span>}
 function Dashboard({orders,products,info,navigate}){
- const t=totals(orders,info.expenses,products);
+ const t=info.summary;
+ const total=Object.values(info.counts).reduce((a,b)=>a+b,0);
  const low=products.filter(p=>p.stock<=5);
  return <><Stats values={{"Units sold":t.units,"Units remaining":t.left,"Product sales":money(t.sales),"Gross profit":t.profit==null?"Unknown":money(t.profit)}}/>
  <p>Demo orders only · Delivered and completed items, excluding shipping. Gross profit deducts recorded unit costs. {t.missing>0&&t.missing+" orders have missing costs."}</p>
  <div className="twoup"><div className="panel"><h2>Order progress</h2>
- {stages.map(s=>[s,orders.filter(o=>stage(o)===s).length]).filter(x=>x[1]).map(([s,n])=><div key={s}>{s} · {n}<progress value={n} max={orders.length}/></div>)}
+ {stages.map(s=>[s,info.counts[s]||0]).filter(x=>x[1]).map(([s,n])=><div key={s}>{s} · {n}<progress value={n} max={total}/></div>)}
  {!orders.length&&<p>New orders will appear here.</p>}<button className="ink" onClick={()=>navigate("Orders")}>View orders →</button></div>
  <div className="panel"><h2>Stock alerts · {low.length}</h2>{low.map(p=><p key={p.id}>{p.name} · {p.stock} left</p>)}{!low.length&&<p>No products at or below five units.</p>}<button className="ink" onClick={()=>navigate("Products")}>Manage products →</button></div></div>
  <h2>Latest orders</h2>{orders.slice(0,5).map(o=><div className="strip" key={o.id}><b>{ident(o)}</b><span>{person(o.address)}</span>{date(o.date)}<Badge o={o}/>{money(o.total)}</div>)}</>
@@ -117,6 +118,6 @@ export function Workspace(props){
  {tabs.map(t=><button key={t} title={t==="Homepage editor"?"Banners & images":t} aria-label={t==="Homepage editor"?"Banners & images":t} aria-pressed={t===tab} onClick={()=>navigate(t)}><Icon name={t}/><span>{t==="Homepage editor"?"Banners & images":t}</span></button>)}
  <div className="identity"><button title={email} onClick={()=>navigate(tabs.at(-1))}><Face email={email} src={info.photos[email]}/><span>{email}</span></button>{logout}</div></aside>
  <div className={"board "+(shipping?"shipping":"")}>
- {shipping?<Orders key={tab} {...props}/>:<><h1>{tab==="Homepage editor"?"Banners & images":tab}</h1>{tab==="Dashboard"?<Dashboard {...props}/>:tab==="Visitors"?<Visitors {...props}/>:tab==="Customers"?<Customers {...props}/>:children}</>}
+ {props.pending?<p role="status">Opening section…</p>:shipping?<Orders key={tab} {...props}/>:<><h1>{tab==="Homepage editor"?"Banners & images":tab}</h1>{tab==="Dashboard"?<Dashboard {...props}/>:tab==="Visitors"?<Visitors {...props}/>:tab==="Customers"?<Customers {...props}/>:children}</>}
  </div></main>
 }

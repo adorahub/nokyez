@@ -153,8 +153,8 @@ export async function POST(req) {
       });
       return ok({ admin });
     }
-    const { products, settings } = await catalog();
     if (action === "order") {
+      const { products, settings } = await catalog();
       check(/^[a-f0-9-]{36}$/.test(f.attempt));
       const request = hash(f.attempt);
       const previous = await d
@@ -330,14 +330,12 @@ export async function POST(req) {
     }
     if (action === "settings") {
       const data = {
-        ...settings,
         announcement: str(f.announcement, 60),
         headline: str(f.headline),
         story: str(f.story, 2000),
         standard: number(f.standard),
         express: number(f.express),
       };
-      delete data.home;
       await d.prepare(d.pg
         ? "UPDATE @config SET data=(data::jsonb || ?::jsonb)::text WHERE id=1"
         : "UPDATE @config SET data=json_patch(data,?) WHERE id=1").run(JSON.stringify(data));
@@ -364,6 +362,7 @@ export async function POST(req) {
         await tx.prepare("DELETE FROM @items WHERE id=?").run(number(f.id));
       });
     } else if (action === "product") {
+      const { products } = await catalog();
       const old = products.find((p) => String(p.id) === f.id);
       check(old || !f.id, "Product no longer available.");
       const name = str(f.name),

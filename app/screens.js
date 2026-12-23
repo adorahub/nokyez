@@ -1,15 +1,17 @@
 "use client";
 import { toast, flash, useReveal } from "./feedback";
 
-import { useRef, useContext, useState } from "react";
+import {useRouter} from "next/navigation";
+import { useTransition, useRef, useContext, useState } from "react";
 import { Context, Cards, money } from "./store";
 import Link from "next/link";
 import {Workspace, Profile} from "./workspace";
 import { managers } from "./operations";
 import "./workspace.css";
-import Team from "./team";
-import { tabsFor } from "./permissions";
-import Editor from "./editor";
+import dynamic from "next/dynamic";
+const Team=dynamic(()=>import("./team"),{loading:()=> <p role="status">Loading team…</p>});
+import { adminTabs,tabsFor } from "./permissions";
+const Editor=dynamic(()=>import("./editor"),{loading:()=> <p role="status">Loading editor…</p>});
 async function send(e, action, done) {
   e.preventDefault();
   const form = e.currentTarget,
@@ -348,9 +350,9 @@ export function Account({ email, admin, restricted, orders }) {
     <main className="membership">
       <section className={join ? "member joining" : "member"}>
         <div className="memberTop">
-          <Link href="/" aria-label="Back to store">
+          <a href="/" aria-label="Back to store">
             ←
-          </Link>
+          </a>
           <h1>{restricted ? "Admin sign in" : join ? "Sign Up" : "Sign In"}</h1>
         </div>
         <form
@@ -418,7 +420,7 @@ export function Account({ email, admin, restricted, orders }) {
                   {join ? "Sign in here" : "Sign up here"}
                 </button>
               </p>
-              <Link href="/search">Shop without an account →</Link>
+              <a href="/search">Shop without an account →</a>
               {!join && <Link href="/admin">Admin sign in →</Link>}
             </>
           )}
@@ -443,19 +445,19 @@ export function Admin({ info,initial,
       : role === "bootstrap"
         ? "Owner setup"
         : "My password";
-  if(initial==="Banners") initial="Homepage editor";
   const base=tabsFor(role);
-  const tabs=[...(managers(role)?["Dashboard","Visitors","Customers"]:[]),...(base.includes("Orders")?["Orders","Delivery"]:[]),...base.filter(t=>t!=="Orders"),label];
-  const [tab,select]=useState(team?label:tabs.includes(initial)?initial:tabs[0]);
+  const tabs=adminTabs(role);
+  const tab=initial;
+  const router=useRouter();
+  const [pending,start]=useTransition();
   const [edit,set]=useState(null);
   const p=edit||{};
   function navigate(t){
-    select(t);set(null);
-    history.replaceState(null,"","/admin?view="+encodeURIComponent(t));
-    window.scrollTo(0,0);
+    if(t===tab){set(null);return;}
+    start(()=>router.replace("/admin?view="+encodeURIComponent(t)));
   }
   return (
-    <Workspace {...{tabs,tab,navigate,info,products,orders,email,role,send,reload}} logout={<Logout/>}>
+    <Workspace {...{pending,tabs,tab,navigate,info,products,orders,email,role,send,reload}} logout={<Logout/>}>
       {tab===label && base.length>0 && <Profile {...{email,info,send,reload,role}}/>}
       {tab === label ? (
         <Team {...{ email, role, members, events, send }} />
@@ -629,7 +631,7 @@ export function Admin({ info,initial,
           {products.map((x) => (
             <div className="line manage" key={x.id}>
               <img width="64" src={x.image} alt="" />
-              <Link href={x.url}>{x.name}</Link>
+              <a href={x.url}>{x.name}</a>
               <span>
                 {x.category} · {x.original>x.price&&<del>{money(x.original)}</del>} {money(x.price)} · {x.stock} left {x.featured ? "· Banner" : ""}
               </span>

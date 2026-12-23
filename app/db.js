@@ -84,7 +84,7 @@ async function seed(d) {
       .prepare("INSERT INTO @items VALUES(?,?)")
       .run(p.id, JSON.stringify(p));
 }
-async function connect() {
+async function connect(reader = false) {
   const url = process.env.DATABASE_URL?.trim().replace(/^["']|["']$/g, "");
   if (!url) {
     const dir =
@@ -115,12 +115,14 @@ async function connect() {
             : {}),
         },
     max: 2,
-    connect_timeout: 8,
-    idle_timeout: 15,
+    connect_timeout: 4,
+    idle_timeout: 5,
     fetch_types: false,
     onnotice: () => {},
   });
   const d = adapter(sql, true);
+  if (reader) d.close = () => sql.end({ timeout: 0 });
+
   try {
     const [state] =
       await sql`SELECT to_regclass('innernokyes.traffic') as installed`;
@@ -184,35 +186,61 @@ export const catalog = cache(async function catalog() {
     settings: JSON.parse(config.data),
   };
 });
-export async function session() {
+export async function session(source) {
   const raw = (await cookies()).get("inner_session")?.value || "";
   const token = hash(
     raw.startsWith("a.") ? raw + ":" + process.env.ADMIN_PASSWORD : raw,
   );
   if (!raw) return { token };
-  const d = await db().catch(() => null);
-  if (!d) return { token };
-  const row = await d
-    .prepare("SELECT email FROM @sessions WHERE token=? AND expires>?")
-    .get(token, Date.now());
-  if (row?.email === "admin") {
-    if (await d.prepare("SELECT email FROM @staff WHERE role='owner'").get())
-      return { token };
-    return { token, email: "admin", role: "bootstrap" };
+  const d = source || await db();
+  const row = await d.prepare(
+    "SELECT s.email, m.email AS member_email, m.role, m.must_change, p.src, " +
+    "CASE WHEN s.email='admin' AND EXISTS(SELECT 1 FROM @staff WHERE role='owner') THEN 1 ELSE 0 END AS retired " +
+    "FROM @sessions s LEFT JOIN @staff m ON m.identity_key=s.email AND m.disabled=0 " +
+    "LEFT JOIN @portraits p ON p.email=m.email WHERE s.token=? AND s.expires>?"
+  ).get(token,Date.now());
+  if(row?.email==="admin")return row.retired?{token}:{token,email:"admin",role:"bootstrap"};
+  if(row?.email?.startsWith("staff:")&&!row.email.includes("@")){
+    if(!row.member_email)return {token};
+    return {token,email:row.member_email,identity:row.email,photo:row.src,
+      role:row.must_change?"pending":row.role};
   }
-  if (row?.email?.startsWith("staff:") && !row.email.includes("@")) {
-    const member = await d
-      .prepare(
-        "SELECT email,role,must_change FROM @staff WHERE identity_key=? AND disabled=0",
-      )
-      .get(row.email);
-    if (!member) return { token };
-    return {
-      token,
-      email: member.email,
-      identity: row.email,
-      role: member.must_change ? "pending" : member.role,
-    };
+  return {token,email:row?.email};
+}
+
+// Isolate time-limited reads from the pool handling checkouts and other writes.
+// Only SELECT operations may be retried. Never retry a mutation.
+export async function adminRead(work) {
+  if (!process.env.DATABASE_URL?.trim()) return work(await db());
+  for (let attempt=0;attempt<2;attempt++){
+    const pool=globalThis.nkReader ??= connect(true);
+    const started=Date.now();
+    let timer, expired=false;
+    try {
+      const result=await Promise.race([
+        pool.then(d=>{
+          if(expired)throw Error("Expired read");
+          return work(d);
+        }),
+        new Promise((_,reject)=>{
+          timer=setTimeout(()=>{
+            expired=true;
+            reject(Object.assign(Error("Admin read timeout"),{code:"READ_TIMEOUT"}));
+          },4000);
+        })
+      ]);
+      const ms=Date.now()-started;
+      if(ms>1200)console.warn("Slow admin read",{ms,attempt});
+      return result;
+    } catch(error){
+      const code=String(error.code||"UNKNOWN");
+      const transient=/^(READ_TIMEOUT|CONNECTION_|ECONN|ETIMEDOUT|EPIPE|57P0|08|57014)/.test(code);
+      if(globalThis.nkReader===pool){
+        globalThis.nkReader=undefined;
+        pool.then(d=>d.close()).catch(()=>{});
+      }
+      console.warn("Admin read failed",{attempt,code,ms:Date.now()-started});
+      if(attempt||!transient)throw error;
+    } finally {clearTimeout(timer)}
   }
-  return { token, email: row?.email };
 }
