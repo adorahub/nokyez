@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS innernokyes.unit_costs(id INTEGER PRIMARY KEY,cost INTEGER);
+CREATE TABLE IF NOT EXISTS innernokyes.order_costs(id INTEGER PRIMARY KEY,cost BIGINT);
+CREATE TABLE IF NOT EXISTS innernokyes.portraits(email TEXT PRIMARY KEY,src TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS innernokyes.traffic(day TEXT NOT NULL,visitor TEXT NOT NULL,country TEXT NOT NULL,city TEXT NOT NULL,views INTEGER NOT NULL,PRIMARY KEY(day,visitor));

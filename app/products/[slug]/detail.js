@@ -280,7 +280,7 @@ export default function Detail({ p }) {
                   <b>
                     {x.name}
                     <br />
-                    {money(x.price)}
+                    {x.original>x.price && <del className="was">{money(x.original)}</del>} {money(x.price)}
                   </b>
                 </Link>
                 <Heart item={x} />

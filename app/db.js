@@ -8,7 +8,11 @@ import postgres from "postgres";
 import { rootCertificates } from "node:tls";
 import supabaseCA from "./supabase-ca";
 import { cache } from "react";
-const schema = ` CREATE TABLE IF NOT EXISTS @items(id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT);
+const schema = `CREATE TABLE IF NOT EXISTS @unit_costs(id INTEGER PRIMARY KEY,cost INTEGER);
+CREATE TABLE IF NOT EXISTS @order_costs(id INTEGER PRIMARY KEY,cost BIGINT);
+CREATE TABLE IF NOT EXISTS @portraits(email TEXT PRIMARY KEY,src TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS @traffic(day TEXT NOT NULL,visitor TEXT NOT NULL,country TEXT NOT NULL,city TEXT NOT NULL,views INTEGER NOT NULL,PRIMARY KEY(day,visitor));
+ CREATE TABLE IF NOT EXISTS @items(id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT);
  CREATE TABLE IF NOT EXISTS @config(id INTEGER PRIMARY KEY,data TEXT);
  CREATE TABLE IF NOT EXISTS @media(id TEXT PRIMARY KEY,bytes BLOB);
  CREATE TABLE IF NOT EXISTS @accounts(email TEXT PRIMARY KEY,name TEXT,salt TEXT,digest TEXT);
@@ -119,12 +123,12 @@ async function connect() {
   const d = adapter(sql, true);
   try {
     const [state] =
-      await sql`SELECT to_regclass('innernokyes.staff_events') as installed`;
+      await sql`SELECT to_regclass('innernokyes.traffic') as installed`;
     if (!state.installed)
       await sql.begin(async (tx) => {
         await tx`SELECT pg_advisory_xact_lock(738204127)`;
         const [current] =
-          await tx`SELECT to_regclass('innernokyes.staff_events') as installed`;
+          await tx`SELECT to_regclass('innernokyes.traffic') as installed`;
         if (current.installed) return;
         await tx`CREATE SCHEMA IF NOT EXISTS innernokyes`;
         await tx`REVOKE ALL ON SCHEMA innernokyes FROM PUBLIC`;

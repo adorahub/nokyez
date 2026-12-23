@@ -1,3 +1,4 @@
+import {stages,managers} from "../../operations";
 import { allowed } from "../../permissions";
 import { staffActions, manageStaff, staffLogin, audit } from "../../staff";
 import { defaults, blocks } from "../../home-config";
@@ -67,6 +68,13 @@ export async function POST(req) {
       { token, email, role } = actor,
       action = f.action;
     const ok = (data = {}) => Response.json(data);
+    if(action==="portrait"){
+      check(role && !["bootstrap","pending"].includes(role));
+      const src=await upload(f.photo);
+      check(src,"Choose an image.");
+      await d.prepare("INSERT INTO @portraits VALUES(?,?) ON CONFLICT(email) DO UPDATE SET src=excluded.src").run(email,src);
+      return ok();
+    }
     if (action === "logout") {
       await d.prepare("DELETE FROM @sessions WHERE token=?").run(token);
       (await cookies()).delete("inner_session");
@@ -156,6 +164,7 @@ export async function POST(req) {
       const bag = JSON.parse(f.bag);
       check(Object.keys(bag).length > 0);
       const remaining = new Map();
+      const quantities=new Map();
       const lines = Object.entries(bag).map(([key, n]) => {
         const [id, size] = key.split("|");
         const p = products.find((x) => String(x.id) === id);
@@ -166,6 +175,7 @@ export async function POST(req) {
         const left = (remaining.get(p) ?? p.stock) - n;
         check(left >= 0, "Not enough stock. Reduce your quantity.");
         remaining.set(p, left);
+        quantities.set(p.id,p.stock-left);
         return { name: p.name, size, n, price: p.price };
       });
       const address = {};
@@ -208,6 +218,7 @@ export async function POST(req) {
           check(update.changes, "Stock changed. Reload the page.");
         }
         const order = {
+          demo:true,
           lines,
           address,
           total,
@@ -218,6 +229,11 @@ export async function POST(req) {
         const { id } = await tx
           .prepare("INSERT INTO @orders(email,data) VALUES(?,?) RETURNING id")
           .get(role ? null : email || null, JSON.stringify(order));
+        const costs=new Map((await tx.prepare("SELECT * FROM @unit_costs").all()).map(r=>[r.id,r.cost]));
+        if([...quantities.keys()].every(k=>costs.get(k)!=null)){
+          const cost=[...quantities].reduce((sum,[k,n])=>sum+n*costs.get(k),0);
+          await tx.prepare("INSERT INTO @order_costs VALUES(?,?)").run(id,cost);
+        }
         await tx.prepare("INSERT INTO @payments VALUES(?,?)").run(request, id);
         return ok({ id });
       });
@@ -319,20 +335,27 @@ export async function POST(req) {
       };
       await d.prepare("UPDATE @config SET data=?").run(JSON.stringify(data));
     } else if (action === "status") {
-      check(
-        ["Pending", "Packed", "Shipped", "Delivered", "Cancelled"].includes(
-          f.status,
-        ),
-      );
-      await d
-        .prepare(
-          d.pg
-            ? "UPDATE @orders SET data=jsonb_set(data::jsonb,'{status}',to_jsonb(?::text))::text WHERE id=?"
-            : "UPDATE @orders SET data=json_set(data,'$.status',?) WHERE id=?",
-        )
-        .run(f.status, number(f.id));
+      check(stages.includes(f.status));
+      const fields=["driver","phone","carrier","eta","weight","volume","cartons","tracking","vehicle","location","notes"];
+      const shipment=Object.fromEntries(fields.map(key=>[key,f[key]?str(f[key],200):""]));
+      check(["Bike","Truck"].includes(shipment.vehicle));
+      for(const key of ["weight","volume","cartons"]) if(shipment[key])check(Number.isFinite(+shipment[key])&&+shipment[key]>=0&&(key!=="cartons"||Number.isSafeInteger(+shipment[key])));
+      if(shipment.eta)check(/^\d{4}-\d{2}-\d{2}$/.test(shipment.eta)&&Number.isFinite(Date.parse(shipment.eta)));
+      const id=number(f.id);
+      const row=await d.prepare("SELECT data FROM @orders WHERE id=?").get(id);
+      check(row,"Order unavailable.");
+      const order=JSON.parse(row.data);
+      check((f.version||"")===(order.updated||""),"Order changed. Refresh before editing.");
+      order.status=f.status;
+      order.shipment=shipment;
+      order.updated=new Date().toISOString();
+      const saved=await d.prepare("UPDATE @orders SET data=? WHERE id=? AND data=?").run(JSON.stringify(order),id,row.data);
+      check(saved.changes,"Order changed. Refresh before editing.");
     } else if (action === "delete") {
-      await d.prepare("DELETE FROM @items WHERE id=?").run(number(f.id));
+      await d.transaction(async tx=>{
+        await tx.prepare("DELETE FROM @unit_costs WHERE id=?").run(number(f.id));
+        await tx.prepare("DELETE FROM @items WHERE id=?").run(number(f.id));
+      });
     } else if (action === "product") {
       const old = products.find((p) => String(p.id) === f.id);
       check(old || !f.id, "Product no longer available.");
@@ -390,11 +413,16 @@ export async function POST(req) {
         featured: !!f.featured,
         position: number(f.position),
       });
-      if (old)
-        await d
-          .prepare("UPDATE @items SET data=? WHERE id=?")
-          .run(data, old.id);
-      else await d.prepare("INSERT INTO @items(data) VALUES(?)").run(data);
+      await d.transaction(async tx=>{
+        let id=old?.id;
+        if(old){
+          const saved=await tx.prepare("UPDATE @items SET data=? WHERE id=?").run(data,id);
+          check(saved.changes,"Product unavailable.");
+        }else id=(await tx.prepare("INSERT INTO @items(data) VALUES(?) RETURNING id").get(data)).id;
+        if(managers(role)&&f.cost!==undefined){
+          await tx.prepare("INSERT INTO @unit_costs VALUES(?,?) ON CONFLICT(id) DO UPDATE SET cost=excluded.cost").run(id,f.cost?number(f.cost,2000000000):null);
+        }
+      });
     } else check(false);
     await audit(
       d,

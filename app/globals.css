@@ -535,3 +535,4 @@ footer .logo img {
   margin: 12px auto;
   font-size: 19px;
 }
+body del, body del.was {color:#cc2334!important;text-decoration:line-through;margin-right:.35em}

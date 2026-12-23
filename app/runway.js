@@ -198,7 +198,7 @@ export default function Hero() {
               <div>
                 <Link href={p.url}>{p.name}</Link>
                 <p>
-                  {p.color} · {money(p.price)}
+                  {p.color} · {p.original>p.price && <del className="was">{money(p.original)}</del>} {money(p.price)}
                 </p>
                 <select
                   aria-label={"Size for " + p.name}

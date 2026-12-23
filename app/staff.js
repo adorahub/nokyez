@@ -142,8 +142,10 @@ export async function manageStaff(d, actor, f) {
             : member.role !== "owner"),
         "Account unavailable. Sign in again.",
       );
-      if (action === "remove-staff")
+      if (action === "remove-staff") {
+        await tx.prepare("DELETE FROM @portraits WHERE email=?").run(target);
         await tx.prepare("DELETE FROM @staff WHERE email=?").run(target);
+      }
       else if (digest)
         await tx
           .prepare(

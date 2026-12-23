@@ -93,7 +93,7 @@ function Rows({ h }) {
               <img src={p.image} alt={p.name} />
               <small>{h.brand}</small>
               <b>{p.name}</b>
-              {money(p.price)}.00
+              {p.original>p.price && <del className="was">{money(p.original)}</del>} {money(p.price)}.00
             </Link>
             <div className="tools">
               <Heart p={p} />
@@ -142,7 +142,7 @@ function Rows({ h }) {
                 <Link key={x.id} href={x.url}>
                   {x.name}
                   <br />
-                  {money(x.price)} · {x.color}
+                  {x.original>x.price && <del className="was">{money(x.original)}</del>} {money(x.price)} · {x.color}
                   <br />
                   {x.sizes.join(" / ")}
                 </Link>
@@ -203,7 +203,7 @@ function Rows({ h }) {
               <label key={p.id}>
                 <img width="90" src={p.image} alt="" />
                 <br />
-                {p.name} · {money(p.price)}
+                {p.name} · {p.original>p.price && <del className="was">{money(p.original)}</del>} {money(p.price)}
                 <select name={String(p.id)}>
                   {p.sizes.map((s) => (
                     <option key={s}>{s}</option>
@@ -396,7 +396,7 @@ function Spotlight({ h }) {
       </div>
       <h2>{p.name}</h2>
       <Link href={p.url}>
-        {h.spotlightAction}　·　{money(p.price)}　↗
+        {h.spotlightAction}　·　{p.original>p.price && <del className="was">{money(p.original)}</del>} {money(p.price)}　↗
       </Link>
     </section>
   );

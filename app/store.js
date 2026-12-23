@@ -42,7 +42,7 @@ export function Cards({ items }) {
       <Photo p={p} />
       {p.name}
       <br />
-      {money(p.price)} · {p.stock ? p.color : "Sold out"}
+      {p.original>p.price && <del className="was">{money(p.original)}</del>} {money(p.price)} · {p.stock ? p.color : "Sold out"}
     </Link>
   ));
 }
@@ -56,6 +56,18 @@ export default function Store({ children, products, settings }) {
   const dialog = useRef(null);
   const router = useRouter();
   const path = usePathname();
+  useEffect(()=>{
+    if(path==="/admin"||navigator.doNotTrack==="1"||navigator.globalPrivacyControl)return;
+    try{
+      const today=new Date().toISOString().slice(0,10);
+      let saved=JSON.parse(localStorage.getItem("storeDailyVisit")||"null");
+      if(saved?.day!==today){
+        saved={day:today,id:crypto.randomUUID()};
+        localStorage.setItem("storeDailyVisit",JSON.stringify(saved));
+      }
+      fetch("/api/visit",{method:"POST",headers:{"x-store-visit":saved.id},keepalive:true}).catch(()=>{});
+    }catch{}
+  },[path]);
   useEffect(() => {
     try {
       setBag(JSON.parse(localStorage.innerBag2 || "{}"));
@@ -163,7 +175,7 @@ export default function Store({ children, products, settings }) {
       }}
     >
       <Feedback />
-      <div className="bar">
+      {path!=="/admin" && <><div className="bar">
         <span>{h.currency}</span>
         <small>{settings.announcement}</small>
         <span>{h.locale}</span>
@@ -218,9 +230,9 @@ export default function Store({ children, products, settings }) {
             <path d="M2 20v-2a8 6 0 0116 0v2Z" />
           </svg>
         </Link>
-      </header>
+      </header></>}
       {children}
-      <Bottom h={h} open={open} />
+      {path!=="/admin" && <Bottom h={h} open={open} />}
       <dialog
         ref={dialog}
         aria-label={panel}

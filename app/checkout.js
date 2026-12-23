@@ -286,6 +286,7 @@ export function Checkout({ email }) {
                 placeholder="0801 234 5678"
               />
             </div>
+            <Field title="Recipient name" name="first" autoComplete="name" maxLength={120} />
             <Field
               title="Delivery address in Nigeria"
               name="street"

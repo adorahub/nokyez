@@ -4,6 +4,9 @@ import { toast, flash, useReveal } from "./feedback";
 import { useRef, useContext, useState } from "react";
 import { Context, Cards, money } from "./store";
 import Link from "next/link";
+import {Workspace, Profile} from "./workspace";
+import { managers } from "./operations";
+import "./workspace.css";
 import Team from "./team";
 import { tabsFor } from "./permissions";
 import Editor from "./editor";
@@ -424,7 +427,7 @@ export function Account({ email, admin, restricted, orders }) {
     </main>
   );
 }
-export function Admin({
+export function Admin({ info,initial,
   products,
   settings,
   orders,
@@ -440,31 +443,19 @@ export function Admin({
       : role === "bootstrap"
         ? "Owner setup"
         : "My password";
-  const tabs = [...tabsFor(role), label];
-  const [tab, select] = useState(team ? label : tabs[0]),
-    [edit, set] = useState(null);
-  const p = edit || {};
+  const base=tabsFor(role);
+  const tabs=[...(managers(role)?["Dashboard","Visitors","Customers"]:[]),...(base.includes("Orders")?["Orders","Delivery"]:[]),...base.filter(t=>t!=="Orders"),label];
+  const [tab,select]=useState(team?label:tabs.includes(initial)?initial:tabs[0]);
+  const [edit,set]=useState(null);
+  const p=edit||{};
+  function navigate(t){
+    select(t);set(null);
+    history.replaceState(null,"","/admin?view="+encodeURIComponent(t));
+    window.scrollTo(0,0);
+  }
   return (
-    <main className="shell">
-      <div className="line">
-        <small>INNERNOKYES / Admin</small>
-        <Logout />
-      </div>
-      <h1>Store management</h1>
-      <div className="options">
-        {tabs.map((t) => (
-          <button
-            key={t}
-            aria-pressed={t === tab}
-            onClick={() => {
-              select(t);
-              set(null);
-            }}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
+    <Workspace {...{tabs,tab,navigate,info,products,orders,email,role,send,reload}} logout={<Logout/>}>
+      {tab===label && base.length>0 && <Profile {...{email,info,send,reload,role}}/>}
       {tab === label ? (
         <Team {...{ email, role, members, events, send }} />
       ) : tab === "Homepage editor" ? (
@@ -505,19 +496,17 @@ export function Admin({
             <Field title="Name" value={p.name} />
             <label>
               Category
-              <select name="category" defaultValue={p.category}>
-                {["Men", "Women", "Socks"].map((v) => (
-                  <option key={v}>{v}</option>
-                ))}
-              </select>
+              <input required name="category" list="categories" placeholder="Choose or type a new category" defaultValue={p.category}/>
+              <datalist id="categories">{[...new Set(["Men","Women","Socks",...products.map(v=>v.category)])].map(c=><option key={c} value={c}/>)}</datalist>
             </label>
             <Field
-              title="Price (NGN)"
+              title="Current price (NGN)"
               type="number"
               name="price"
               min="0"
               value={p.price}
             />
+            {managers(role)&&<Field title="Unit cost (NGN) · private" name="cost" type="number" required={false} min="0" value={info.costs[p.id]??""}/>}
             <Field title="Stock" type="number" min="0" value={p.stock} />
             <Field title="Color" value={p.color} />
             <Field
@@ -641,7 +630,7 @@ export function Admin({
               <img width="64" src={x.image} alt="" />
               <Link href={x.url}>{x.name}</Link>
               <span>
-                {money(x.price)} · {x.stock} left {x.featured ? "· Banner" : ""}
+                {x.category} · {x.original>x.price&&<del>{money(x.original)}</del>} {money(x.price)} · {x.stock} left {x.featured ? "· Banner" : ""}
               </span>
               <button onClick={() => set(x)}>Edit</button>
               <form
@@ -658,6 +647,6 @@ export function Admin({
           ))}
         </>
       )}
-    </main>
+    </Workspace>
   );
 }
